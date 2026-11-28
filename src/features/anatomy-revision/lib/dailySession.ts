@@ -38,6 +38,8 @@ export const DEFAULT_TYPES: QuestionType[] = ['flashcard', 'mcq', 'locate', 'ide
  *             answered longest ago first (owner, 3 Oct 2026), with the
  *             student's own share new, as continue (owner, 28 Nov 2026: "new
  *             set should match the individual's choice"; it was a flat 50%).
+ *             Its new structures come from the regions the student has
+ *             touched least; continue's from the ones worked on lately.
  *   focus     this week's focus (owner, 19 Oct 2026): what is due in the focus
  *             area, then more new material from it than the daily review
  *             takes. Nothing outside it — the daily review is still there for
@@ -133,6 +135,10 @@ export function buildDailySession(input: DailySessionInput): DailySession {
     // not due. Fewer than asked for when there is not that much worth asking.
     reviewItems,
     ...(input.style === 'fresh' ? { maxPerStructure: 1 } : {}),
+    // The same share of new on both buttons, but not the same structures
+    // (owner, 28 Nov 2026): Keep going stays near what the student has been
+    // working on, New set goes where they have been least.
+    ...(input.style === 'continue' ? { newFrom: 'recent' as const } : input.style === 'fresh' ? { newFrom: 'least' as const } : {}),
     newShare:
       input.style === 'focus'
         ? newShareFor(profile, now, FOCUS_NEW_SHARE, pace)

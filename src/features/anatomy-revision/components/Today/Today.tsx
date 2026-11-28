@@ -11,9 +11,9 @@ import { useStudyProfile } from '../../hooks/useStudyProfile';
 import { useClassChallenge } from '../../hooks/useClassChallenge';
 import { WeeklyFocusCard } from '../shared/WeeklyFocusCard';
 import { DailyGoalRing } from '../shared/DailyGoalRing';
-import { dailyGoalFor } from '../../lib/studyProfile';
+import { dailyGoalFor, reviewNewShare } from '../../lib/studyProfile';
 import { getLearnCardAttempts, getPreferredAreas } from '../../lib/preferences';
-import { firstRunTitle, minutesFor } from '../../lib/sessionCopy';
+import { DAILY_BUTTON_LINES, dailyShareLine, firstRunTitle, minutesFor } from '../../lib/sessionCopy';
 import { useTodayData } from '../../hooks/useTodayData';
 import { dueStructureIds, relativeDue, reviewItemsInArea } from '../../lib/reviewQueue';
 import { AppShell } from '../shell/AppShell';
@@ -37,6 +37,8 @@ interface TodayProps {
   onOpenMuscle: (structureId: string) => void;
   onNavigate: (section: NavSection) => void;
 }
+
+const buttonLine = { font: '400 12.5px/1.45 var(--font-ui)', color: 'var(--ink3)' } as const;
 
 export function Today({ access, repository, userId, content, onStart, onCustomSession, onOpenMuscle, onNavigate }: TodayProps) {
   const { loading, streak, totalMuscleCount, seenMusclePct, totalStructureCount, seenStructureCount, allMastery, weakest, comingDue, reviewItems, spreadItems, dueCount: dueCountAll, facts, weekBuckets, weekMax, dayLabels, questionsToday } =
@@ -133,7 +135,7 @@ export function Today({ access, repository, userId, content, onStart, onCustomSe
             {firstRun
               ? `${STARTER_COUNT} questions, about ${minutesFor(STARTER_COUNT)} minutes. Multiple choice and locate-on-the-image, nothing harder yet.`
               : dueCount > 0
-                ? 'Keep going finishes the structures you are on. New set moves to ones you have not seen lately, with more new material.'
+                ? dailyShareLine(Math.round(reviewNewShare(studyProfile.profile) * 100))
                 : `${only ? `Nothing due in the ${AREA_LABELS[only].toLowerCase()}` : 'All caught up'}. A review now brings your weaker questions forward, plus new material; anything you know well waits until it is due.`}
           </p>
 
@@ -156,17 +158,38 @@ export function Today({ access, repository, userId, content, onStart, onCustomSe
             </div>
           )}
           <div data-in data-tour="today-start" className={`${!firstRun && access.areas.length > 1 ? 'mt-3.5' : 'mt-9'} flex flex-wrap gap-3.5`}>
-            <Button onClick={() => handleStart('continue')} className={firstRun ? 'min-w-[180px] min-h-[56px]' : 'flex-1 whitespace-nowrap min-h-[56px]'}>
-              {firstRun ? 'Start your first session' : 'Keep going'}
-            </Button>
-            {!firstRun && (
-              <Button variant="secondary" onClick={() => handleStart('fresh')} className="flex-1 whitespace-nowrap min-h-[56px]">
-                New set
-              </Button>
+            {firstRun ? (
+              <>
+                <Button onClick={() => handleStart('continue')} className="min-w-[180px] min-h-[56px]">
+                  Start your first session
+                </Button>
+                <Button variant="secondary" onClick={onCustomSession} className="min-w-[150px] min-h-[56px]">
+                  Custom session
+                </Button>
+              </>
+            ) : (
+              <>
+                {/* One line under each, saying how they differ (owner, 28 Nov 2026). */}
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Button onClick={() => handleStart('continue')} className="w-full whitespace-nowrap min-h-[56px]">
+                    Keep going
+                  </Button>
+                  <p className="mt-2" style={buttonLine}>{DAILY_BUTTON_LINES.continue}</p>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Button variant="secondary" onClick={() => handleStart('fresh')} className="w-full whitespace-nowrap min-h-[56px]">
+                    New set
+                  </Button>
+                  <p className="mt-2" style={buttonLine}>{DAILY_BUTTON_LINES.fresh}</p>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Button variant="secondary" onClick={onCustomSession} className="w-full whitespace-nowrap min-h-[56px]">
+                    Custom session
+                  </Button>
+                  <p className="mt-2" style={buttonLine}>{DAILY_BUTTON_LINES.custom}</p>
+                </div>
+              </>
             )}
-            <Button variant="secondary" onClick={onCustomSession} className={firstRun ? 'min-w-[150px] min-h-[56px]' : 'flex-1 whitespace-nowrap min-h-[56px]'}>
-              Custom session
-            </Button>
           </div>
 
           {!firstRun && (

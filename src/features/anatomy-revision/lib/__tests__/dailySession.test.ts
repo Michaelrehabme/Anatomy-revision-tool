@@ -174,6 +174,28 @@ describe('buildDailySession', () => {
     expect(newAnswered('fresh', 'more')).toBe(10);
   });
 
+  it('takes Keep going\'s new structures from areas worked on lately, New set\'s from areas touched least (owner, 28 Nov 2026)', () => {
+    const now = new Date('2026-11-28T12:00:00Z');
+    const hip = ALL_STRUCTURES.filter((s) => areasOf(s).includes('hip') && !areasOf(s).includes('knee'));
+    const knee = ALL_STRUCTURES.filter((s) => areasOf(s).includes('knee') && !areasOf(s).includes('hip'));
+    // The hip met this week but for fifteen muscles; one knee structure, a month ago.
+    const unmetHip = new Set(hip.filter((s) => s.category === 'muscle').slice(0, 15).map((s) => s.id));
+    const met = [...hip.filter((s) => !unmetHip.has(s.id)), knee[0]];
+    const mastery: StructureMastery[] = met.map((s) => ({
+      structureId: s.id, userId: 'u', attemptsTotal: 3, attemptsCorrect: 3, lastAttemptAt: s === knee[0] ? '2026-10-25T12:00:00Z' : '2026-11-26T12:00:00Z',
+      rung: 'mcq', intervalDays: 30, recentAccuracy: 1, dueAt: '2026-11-27T00:00:00Z',
+    }));
+    const { due } = buildReviewQueue(mastery, [], new Set(ALL_STRUCTURES.map((s) => s.id)), now);
+    const metIds = new Set(met.map((s) => s.id));
+    const newRegions = (style: 'continue' | 'fresh') =>
+      buildDailySession(input({ mastery, reviewItems: due, spreadItems: due, style, now, profile: profile({ skipped: true }) }))
+        .questions.filter((q) => q.type !== 'flashcard' && !metIds.has(q.structureId))
+        .map((q) => areasOf(structureOf(q.structureId)));
+    expect(newRegions('continue')).toHaveLength(5);
+    for (const areas of newRegions('continue')) expect(areas).toContain('hip');
+    for (const areas of newRegions('fresh')) expect(areas).not.toContain('hip');
+  });
+
   it('tells "Another 20" which button built the review, so it can build the next one the same way', () => {
     const { params } = buildDailySession(input({ style: 'fresh', only: 'knee', mastery: [{ structureId: ALL_STRUCTURES[0].id, userId: 'u', attemptsTotal: 1, attemptsCorrect: 1, lastAttemptAt: '2026-11-25T12:00:00Z', rung: 'mcq', intervalDays: 1, recentAccuracy: 1, dueAt: '2026-11-27T00:00:00Z' }] }));
     expect(params.daily).toEqual({ style: 'fresh', only: 'knee' });

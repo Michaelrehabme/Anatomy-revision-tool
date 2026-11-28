@@ -18,3 +18,19 @@ export function firstRunTitle(areas: readonly Area[]): string {
   if (areas.length > 1) return 'Start with your areas';
   return 'Start with a short session';
 }
+
+/**
+ * One line under each of Today's buttons, saying how they differ (owner, 28
+ * Nov 2026). Both give the student's own share of new structures; what
+ * differs is which (lib/dailySession.ts).
+ */
+export const DAILY_BUTTON_LINES = {
+  continue: 'Finishes what is due, with new structures near what you have been working on.',
+  fresh: 'Moves to what you have not seen lately, with new structures from the areas you have done least.',
+  custom: 'Pick the areas and question types yourself.',
+} as const;
+
+/** The line above the buttons while something is due: the share both of them give. */
+export function dailyShareLine(percent: number): string {
+  return `Both reviews give ${percent}% new structures, as set in your Account.`;
+}
