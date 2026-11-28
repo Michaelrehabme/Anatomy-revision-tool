@@ -84,7 +84,20 @@ const L4_LANDMARKS = new Set([
 
 const MUSCLE_PLATE_IDS = new Set(MUSCLE_PLATES.map((p) => p.structureId));
 
-export const IMAGE_ASSETS: AnatomyImageAsset[] = [
+/**
+ * PULLED WHILE THEY ARE FIXED (owner, 28 Nov 2026: "we need to pull these from
+ * the question bank while they are being fixed"). A frame listed here is left
+ * out of the app altogether, so it is never asked and never turned to; the rest
+ * of its set still turns. Take an id out when its fix ships.
+ */
+export const WITHHELD_IMAGES = new Set<string>([
+  // The hitbox on the tendons at the ankle sits off the tendons: a tap on EDL
+  // was marked wrong (student report, 28 Nov 2026).
+  'muscle-extensor-digitorum-longus-a300-context',
+  'muscle-extensor-digitorum-longus-a300-highlight',
+]);
+
+const ALL_IMAGE_ASSETS: AnatomyImageAsset[] = [
   // --- Bone / landmark atlas images (14) ---
   // --- Single-muscle panel crops (21), for the Muscle Card screen ---
   // mode: 'single-structure' links via structureId directly (see
@@ -438,3 +451,5 @@ export const IMAGE_ASSETS: AnatomyImageAsset[] = [
     }),
   ),
 ];
+
+export const IMAGE_ASSETS: AnatomyImageAsset[] = ALL_IMAGE_ASSETS.filter((a) => !WITHHELD_IMAGES.has(a.id));
