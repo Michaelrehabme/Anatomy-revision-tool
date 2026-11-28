@@ -35,8 +35,9 @@ export const DEFAULT_TYPES: QuestionType[] = ['flashcard', 'mcq', 'locate', 'ide
  *             25 unless they chose); whichever side runs short, the other
  *             fills it (owner, 17 Nov 2026).
  *   fresh     the same queue spread out: one question a structure, the ones
- *             answered longest ago first, and half the session new (owner,
- *             3 Oct 2026).
+ *             answered longest ago first (owner, 3 Oct 2026), with the
+ *             student's own share new, as continue (owner, 28 Nov 2026: "new
+ *             set should match the individual's choice"; it was a flat 50%).
  *   focus     this week's focus (owner, 19 Oct 2026): what is due in the focus
  *             area, then more new material from it than the daily review
  *             takes. Nothing outside it — the daily review is still there for
@@ -135,7 +136,7 @@ export function buildDailySession(input: DailySessionInput): DailySession {
     newShare:
       input.style === 'focus'
         ? newShareFor(profile, now, FOCUS_NEW_SHARE, pace)
-        : newShareFor(profile, now, input.style === 'fresh' ? 0.5 : reviewNewShare(profile), pace),
+        : newShareFor(profile, now, reviewNewShare(profile), pace),
     count,
     // Without mastery the generator falls back to a uniform shuffle and the
     // scheduler's due/weakness weighting never runs on the daily review.
@@ -158,6 +159,15 @@ export function buildDailySession(input: DailySessionInput): DailySession {
   }, content.sources);
   return {
     questions,
-    params: { types, mode: 'practice', areas, ...(category ? { category } : {}), learnCardAttempts: input.learnCardAttempts },
+    params: {
+      types,
+      mode: 'practice',
+      areas,
+      ...(category ? { category } : {}),
+      learnCardAttempts: input.learnCardAttempts,
+      // So the phone's "Another 20" can build the next one the same way,
+      // rather than a plain set that ignores what is due and what is new.
+      ...(input.style !== 'focus' ? { daily: { style: input.style, only: input.only } } : {}),
+    },
   };
 }

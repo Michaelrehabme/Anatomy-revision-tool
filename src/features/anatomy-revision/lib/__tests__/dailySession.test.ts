@@ -152,4 +152,30 @@ describe('buildDailySession', () => {
     expect(newAnswered(undefined)).toBe(5);
     expect(newAnswered('more')).toBe(10);
   });
+
+  it('gives New set the share of new structures the student chose, as Keep going (owner, 28 Nov 2026)', () => {
+    // New set was a flat 50%, whatever the student had chosen.
+    const now = new Date('2026-11-28T12:00:00Z');
+    const inAreas = ALL_STRUCTURES.filter((s) => areasOf(s).some((a) => a === 'hip' || a === 'knee'));
+    const unmet = new Set(inAreas.slice(0, 20).map((s) => s.id));
+    const mastery: StructureMastery[] = inAreas
+      .filter((s) => !unmet.has(s.id))
+      .map((s) => ({
+        structureId: s.id, userId: 'u', attemptsTotal: 3, attemptsCorrect: 1, lastAttemptAt: '2026-11-25T12:00:00Z',
+        rung: 'mcq', intervalDays: 1, recentAccuracy: 0.4, dueAt: '2026-11-27T00:00:00Z',
+      }));
+    const { due, forward } = buildReviewQueue(mastery, [], new Set(ALL_STRUCTURES.map((s) => s.id)), now);
+    const items = [...due, ...forward];
+    const newAnswered = (style: 'continue' | 'fresh', newMix: StudyProfile['newMix']) =>
+      buildDailySession(input({ mastery, reviewItems: items, spreadItems: items, style, now, profile: profile({ skipped: true, newMix }) }))
+        .questions.filter((q) => q.type !== 'flashcard' && unmet.has(q.structureId)).length;
+    expect(newAnswered('fresh', 'fewer')).toBe(2);
+    expect(newAnswered('fresh', 'balanced')).toBe(5);
+    expect(newAnswered('fresh', 'more')).toBe(10);
+  });
+
+  it('tells "Another 20" which button built the review, so it can build the next one the same way', () => {
+    const { params } = buildDailySession(input({ style: 'fresh', only: 'knee', mastery: [{ structureId: ALL_STRUCTURES[0].id, userId: 'u', attemptsTotal: 1, attemptsCorrect: 1, lastAttemptAt: '2026-11-25T12:00:00Z', rung: 'mcq', intervalDays: 1, recentAccuracy: 1, dueAt: '2026-11-27T00:00:00Z' }] }));
+    expect(params.daily).toEqual({ style: 'fresh', only: 'knee' });
+  });
 });

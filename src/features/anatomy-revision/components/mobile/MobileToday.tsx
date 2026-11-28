@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { AnatomyRepository } from '../../data/repository';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
 import type { RevisionQuestion } from '../../types/question';
@@ -50,7 +50,6 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
   // One area picked for today's review — see Today.tsx.
   const [reviewArea, setReviewArea] = useState<Area | 'all'>('all');
   const only = reviewArea !== 'all' && access.areas.includes(reviewArea) ? reviewArea : null;
-  const areas = only ? [only] : preferredAreas.length ? preferredAreas : undefined;
   const dueCount = only ? dueStructureIds(reviewItemsInArea(reviewItems, only, content.structuresById)).size : dueCountAll;
   const navigate = useNavigate();
 
@@ -58,12 +57,13 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
   // (lib/dailySession.ts), leaned by the questionnaire's answers.
   const studyProfile = useStudyProfile();
   const challenge = useClassChallenge(userId);
-  const handleStart = (style: DailyStyle = 'continue', focus?: WeeklyFocus) => {
+  const handleStart = (style: DailyStyle = 'continue', focus?: WeeklyFocus, pickedArea: Area | null = only) => {
+    const sessionAreas = pickedArea ? [pickedArea] : preferredAreas.length ? preferredAreas : undefined;
     const { questions, params } = buildDailySession({
       content,
       entitledAreas: access.areas,
-      areas,
-      only,
+      areas: sessionAreas,
+      only: pickedArea,
       firstRun,
       reviewItems,
       spreadItems,
@@ -77,6 +77,22 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
     });
     onStart(questions, params);
   };
+
+  // "Another N" at the end of a review (App.tsx) comes back here to build the
+  // next one, once this screen has the answers just given.
+  const location = useLocation();
+  const startDaily = (location.state as { startDaily?: RevisionSetupParams['daily'] } | null)?.startDaily;
+  const startedDaily = useRef(false);
+  useEffect(() => {
+    if (!startDaily || loading || startedDaily.current) return;
+    startedDaily.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    const picked = startDaily.only && access.areas.includes(startDaily.only) ? startDaily.only : null;
+    setReviewArea(picked ?? 'all');
+    handleStart(startDaily.style, undefined, picked);
+    // Once per return; handleStart reads the freshly loaded data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDaily, loading]);
 
   return (
     <MobileShell tabs={{ active: 'today', onNavigate: onNavigateTab }}>

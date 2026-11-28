@@ -79,6 +79,13 @@ export interface RevisionSetupParams {
   timerMinutes?: number;
   /** Present when this session is an attempt at a class assignment — stamped onto the summary, and the results screen marks it against the pass mark. */
   assignment?: { id: string; title: string; targetAccuracyPct: number };
+  /**
+   * Present when the session came from one of Today's review buttons
+   * (lib/dailySession.ts): which one, and the one area picked for it if any.
+   * The phone's "Another N" rebuilds from Today with these, so the next set
+   * keeps the student's share of new structures and what is due.
+   */
+  daily?: { style: 'continue' | 'fresh'; only: Area | null };
 }
 
 /**
