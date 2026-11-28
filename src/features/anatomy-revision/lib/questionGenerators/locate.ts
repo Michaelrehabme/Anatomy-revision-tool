@@ -81,6 +81,26 @@ export function isTappableIn(image: AnatomyImageAsset, structureId: string): boo
 export const MIN_STRAP_AREA = 0.0015;
 const STRAP_PLATE_PREFIX = 'ligament-';
 
+/**
+ * ONE QUESTION FOR ALL THE VIEWS, WHATEVER THE FILE NAMES (owner, 28 Nov 2026:
+ * "ensure that for any question, a different angle doesnt make it a different
+ * question"). The landmark and bone plates are rendered from named sides —
+ * `landmark-acromion-anterior`, `bone-shoulder-arm-lateral` — rather than at
+ * numbered angles, so rotationSetKey never saw them as one picture and every
+ * side was a question of its own: the acromion three times over. They are one
+ * set here, turned through in this order.
+ */
+const VIEW_ORDER = ['anterior', 'anterolateral', 'lateral', 'posterolateral', 'posterior', 'posteromedial', 'medial', 'anteromedial', 'superior', 'inferior', 'dorsal', 'plantar'];
+const NAMED_VIEW = new RegExp(`^((?:landmark|bone)-.+)-(${VIEW_ORDER.join('|')})$`);
+export function viewSetKey(id: string): string | null {
+  const m = NAMED_VIEW.exec(id);
+  return m ? `${m[1]}-*` : null;
+}
+const viewRank = (id: string): number => {
+  const m = NAMED_VIEW.exec(id);
+  return m ? VIEW_ORDER.indexOf(m[2]) : 0;
+};
+
 export interface LocateGenOptions {
   toleranceMultiplier?: number;
 }
@@ -113,13 +133,13 @@ export function buildLocateQuestions(
   // The naming rule lives in lib/rotationFrames.ts. This generator used to
   // keep its own copy, so when tilted frames (aNNNuMMM) arrived it read each
   // one as a picture of its own and asked the foot ligaments on each other's.
-  const setKey = rotationSetKey;
+  const setKey = (id: string) => rotationSetKey(id) ?? viewSetKey(id);
   const sets = new Map<string, AnatomyImageAsset[]>();
   for (const image of images) {
     const key = setKey(image.id);
     if (key) sets.set(key, [...(sets.get(key) ?? []), image]);
   }
-  const angleOf = (id: string) => (rotationAngle(id) ?? 0) + rotationTilt(id) / 1000;
+  const angleOf = (id: string) => (rotationAngle(id) ?? viewRank(id)) + rotationTilt(id) / 1000;
   const emitted = new Set<string>();
 
   /**
@@ -293,5 +313,28 @@ export function buildLocateQuestions(
     }
   }
 
-  return questions;
+  // STILL ONE QUESTION, ACROSS PICTURES TOO. A structure drawn on two sets
+  // with no subject — a bone on its region plate and on a sub-region
+  // turntable, C7 on the neck and the cervical ones — was asked once per set.
+  // Its own set wins where it has one; otherwise the set where it opens
+  // largest, which is the picture that shows it best.
+  const areaOf = (q: LocateQuestion) => {
+    const img = images.find((i) => i.id === q.imageId);
+    return (img?.hotspots ?? []).find((h) => h.structureId === q.targetStructureId)?.area ?? 0;
+  };
+  const isOwn = (q: LocateQuestion) => {
+    const key = setKey(q.imageId);
+    const subject = key ? subjectBySet.get(key) : undefined;
+    const s = structureById.get(q.targetStructureId);
+    return !!subject && !!s && [s.name, ...s.aliases].some((n) => n.toLowerCase() === subject);
+  };
+  const best = new Map<string, LocateQuestion>();
+  for (const q of questions) {
+    const cur = best.get(q.targetStructureId);
+    if (!cur) { best.set(q.targetStructureId, q); continue; }
+    const better = isOwn(q) !== isOwn(cur) ? isOwn(q) : areaOf(q) > areaOf(cur);
+    if (better) best.set(q.targetStructureId, q);
+  }
+  const keep = new Set(best.values());
+  return questions.filter((q) => keep.has(q));
 }

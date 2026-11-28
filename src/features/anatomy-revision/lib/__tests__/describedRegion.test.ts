@@ -86,20 +86,21 @@ function seedValues(s: AnatomyStructure): Map<string, string[]> {
 }
 
 describe('described-region questions: coverage', () => {
-  it('covers 415 of the 434 locate questions, in every family', () => {
+  it('covers 272 of the 281 locate questions, in every family', () => {
     // 444 since 17 Oct 2026: no ligament is asked from a picture for now; 435
     // since 12 Nov 2026: the three spine ranges are not either
     // (data/clinicalLigaments.ts); there were 151. 434 since 23 Nov
     // 2026: the medial condyle of the femur is not asked on the lateral view.
-    expect(locate).toHaveLength(434);
-    expect(built).toHaveLength(415);
+    // 281 since 28 Nov 2026: one question per structure, whatever the angle.
+    expect(locate).toHaveLength(281);
+    expect(built).toHaveLength(272);
     const perCategory = (rows: { q: { category: string } }[]) =>
       Object.fromEntries(['muscle', 'ligament', 'landmark', 'joint', 'bone'].map((c) => [c, rows.filter((r) => r.q.category === c).length]));
-    expect(perCategory(results)).toEqual({ muscle: 124, ligament: 0, landmark: 201, joint: 34, bone: 75 });
-    expect(perCategory(built)).toEqual({ muscle: 124, ligament: 0, landmark: 191, joint: 34, bone: 66 });
+    expect(perCategory(results)).toEqual({ muscle: 122, ligament: 0, landmark: 98, joint: 34, bone: 27 });
+    expect(perCategory(built)).toEqual({ muscle: 122, ligament: 0, landmark: 93, joint: 34, bone: 23 });
   });
 
-  it('and the nineteen it does not are these, each for a reason the list route then covers', () => {
+  it('and the nine it does not are these, each for a reason the list route then covers', () => {
     const why = new Map<string, DescribedRegionGap>();
     for (const { q, built: reason } of gaps) why.set(q.targetStructureId, reason as DescribedRegionGap);
     expect(Object.fromEntries([...why].sort(([a], [b]) => a.localeCompare(b)))).toEqual({
@@ -115,7 +116,7 @@ describe('described-region questions: coverage', () => {
       'surgical-neck-humerus': 'name-gives-it-away',
       'vertebral-body': 'name-gives-it-away',
     });
-    expect(gaps).toHaveLength(19);
+    expect(gaps).toHaveLength(9);
   });
 });
 
@@ -315,11 +316,11 @@ describe('described-region questions: from one area\'s facts', () => {
         });
       }
     }
-    // 482 because a structure in two areas is asked in each. Fewer are covered
+    // 315 because a structure in two areas is asked in each. Fewer are covered
     // than with everything loaded — an area with two bones cannot supply three
     // wrong descriptions of a bone — and those fall back to the list.
-    expect(total).toBe(482);
-    expect(covered).toBe(320);
+    expect(total).toBe(315);
+    expect(covered).toBe(235);
   });
 
   it('names a bone from another area through the index, with no facts loaded for it', () => {
