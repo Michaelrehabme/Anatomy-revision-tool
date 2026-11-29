@@ -142,6 +142,21 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
               ? dailyShareLine(Math.round(reviewNewShare(studyProfile.profile) * 100))
               : `${only ? `Nothing due in the ${AREA_LABELS[only].toLowerCase()}` : 'All caught up'}. A review now brings your weaker questions forward, plus new material; anything you know well waits until it is due.`}
         </p>
+        {/* What the reviews take new structures from, and where to change it (owner, 29 Nov 2026). */}
+        {!firstRun && !loading && (
+          <p data-in className="mt-2 text-[14px] leading-snug" style={{ color: 'var(--ink3)' }}>
+            Studying: {preferredAreas.length ? preferredAreas.map((a) => AREA_LABELS[a]).join(', ') : 'every area'}
+            {' · '}
+            <button
+              type="button"
+              onClick={() => navigate('/account/plan')}
+              className="border-0 bg-transparent p-0 underline"
+              style={{ font: 'inherit', color: 'var(--accd)' }}
+            >
+              Change
+            </button>
+          </p>
+        )}
         {movedOn && (
           <p data-in className="mt-2 text-[14px] leading-snug" style={{ color: 'var(--ink2)' }}>
             {movedOn}
