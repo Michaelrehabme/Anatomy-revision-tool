@@ -5,7 +5,7 @@ import type { AnatomyContent } from '../../hooks/useAnatomyContent';
 import type { RevisionQuestion } from '../../types/question';
 import { AREA_LABELS, REGION_LABELS, type Area } from '../../types/region';
 import { STARTER_COUNT } from '../../lib/questionGenerators/starterSet';
-import { buildDailySession, type DailyStyle } from '../../lib/dailySession';
+import { buildDailySession, newMaterialAreas, type DailyStyle } from '../../lib/dailySession';
 import type { WeeklyFocus } from '../../lib/studyProfile';
 import { useStudyProfile } from '../../hooks/useStudyProfile';
 import { useClassChallenge } from '../../hooks/useClassChallenge';
@@ -13,7 +13,7 @@ import { WeeklyFocusCard } from '../shared/WeeklyFocusCard';
 import { DailyGoalRing } from '../shared/DailyGoalRing';
 import { dailyGoalFor, reviewNewShare } from '../../lib/studyProfile';
 import { getLearnCardAttempts, getPreferredAreas } from '../../lib/preferences';
-import { DAILY_BUTTON_LINES, dailyShareLine, firstRunTitle, minutesFor } from '../../lib/sessionCopy';
+import { DAILY_BUTTON_LINES, dailyShareLine, firstRunTitle, minutesFor, movedOnLine } from '../../lib/sessionCopy';
 import { useTodayData } from '../../hooks/useTodayData';
 import { dueStructureIds, reviewItemsInArea } from '../../lib/reviewQueue';
 import type { RevisionSetupParams } from '../../hooks/useRevisionSession';
@@ -59,6 +59,12 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
   // (lib/dailySession.ts), leaned by the questionnaire's answers.
   const studyProfile = useStudyProfile();
   const challenge = useClassChallenge(userId);
+  // Where the review's new structures come from once the student's own areas run low (owner, 29 Nov 2026).
+  const theArea = (a: Area) => `the ${AREA_LABELS[a].toLowerCase()}`;
+  const newFrom = !loading && !firstRun && !only && preferredAreas.length
+    ? newMaterialAreas(content.structures, allMastery, facts, preferredAreas, access.areas, studyProfile.profile)
+    : null;
+  const movedOn = newFrom ? movedOnLine(preferredAreas.map(theArea), newFrom.finished.map(theArea), newFrom.movedOnTo.map(theArea)) : null;
   const handleStart = (style: DailyStyle = 'continue', focus?: WeeklyFocus, pickedArea: Area | null = only) => {
     const sessionAreas = pickedArea ? [pickedArea] : preferredAreas.length ? preferredAreas : undefined;
     const { questions, params } = buildDailySession({
@@ -136,6 +142,11 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
               ? dailyShareLine(Math.round(reviewNewShare(studyProfile.profile) * 100))
               : `${only ? `Nothing due in the ${AREA_LABELS[only].toLowerCase()}` : 'All caught up'}. A review now brings your weaker questions forward, plus new material; anything you know well waits until it is due.`}
         </p>
+        {movedOn && (
+          <p data-in className="mt-2 text-[14px] leading-snug" style={{ color: 'var(--ink2)' }}>
+            {movedOn}
+          </p>
+        )}
 
 
         {/* Which ones (owner, 27 Oct 2026): the Atlas, narrowed to what is due. */}
