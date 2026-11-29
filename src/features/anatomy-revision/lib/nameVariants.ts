@@ -85,7 +85,7 @@ export function swapFibularPeroneal(value: string): string | null {
  * the sacrum's superior articular process against a vertebra's — never with a
  * different structure. See the collision test.
  */
-const OPTIONAL_SUFFIX = /(?:\s+of\s+(?:the\s+)?(?:hand|foot)|\s+muscles?)$/i;
+const OPTIONAL_SUFFIX = /(?:\s+of\s+(?:the\s+)?(?:hand|foot|forearm|leg)|\s+muscles?)$/i;
 const BRACKETED = /\s*\((?!(?:lateral|medial) meniscus\))[^()]*\)/gi;
 
 /** The name with one layer of bookkeeping taken off: its brackets first, then a trailing qualifier. */

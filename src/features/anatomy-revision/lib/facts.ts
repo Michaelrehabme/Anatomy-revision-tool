@@ -289,6 +289,18 @@ export function cardBullets(s: AnatomyStructure, sites?: SiteLookup): string {
 
 
 /**
+ * A muscle's action without the attachment clause some actionText sentences
+ * end with ("; inserts on the lateral part of 5th metatarsal"). See mcq.ts
+ * for why the action question drops it. The profile lines drop it too
+ * (student report, 27 Nov 2026): the Insertion(s) line already says it, so
+ * the Action(s) line only repeated it.
+ */
+export function actionWithoutAttachment(text: string): string {
+  const clause = text.search(/;\s+(?:arises from|inserts on)\b/);
+  return clause < 0 ? text : `${text.slice(0, clause).trimEnd()}.`;
+}
+
+/**
  * A muscle's four facts under the labels the owner chose (17 Oct 2026):
  * "Origin(s):", "Insertion(s):", "Nerve supply:", "Action(s):". Items are
  * joined with commas, or semicolons where an item has a comma of its own
@@ -304,6 +316,6 @@ export function muscleProfileLines(s: AnatomyStructure, bold = false): string[] 
     `Origin(s): ${list(s.origin)}`,
     `Insertion(s): ${list(s.insertion)}`,
     `Nerve supply: ${list(s.nerve.map((n) => `${n.name}${n.roots.length ? ` (${n.roots.join(', ')})` : ''}`))}`,
-    `Action(s): ${bold ? emphasise(s.actionText) : s.actionText}`,
+    `Action(s): ${bold ? emphasise(actionWithoutAttachment(s.actionText)) : actionWithoutAttachment(s.actionText)}`,
   ];
 }
