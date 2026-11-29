@@ -152,8 +152,9 @@ export const NEW_PERCENT_MAX = 100;
 
 /**
  * Share of the questions answered in Start review that are about new
- * structures, per `newMix`. An exam date can still raise it (newShareFor);
- * "New set" keeps its own half.
+ * structures, per `newMix`, on both of Today's buttons: "Keep going" and
+ * "New set" (owner, 28 Nov 2026; New set was a flat half until then). An
+ * exam date can still raise it (newShareFor).
  */
 export const NEW_MIX_SHARE: Record<Exclude<NewMix, 'custom'>, number> = { fewer: 0.1, balanced: 0.25, more: 0.5 };
 

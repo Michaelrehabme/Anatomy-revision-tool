@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { AnatomyRepository } from '../../data/repository';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
 import type { RevisionQuestion } from '../../types/question';
@@ -11,9 +11,9 @@ import { useStudyProfile } from '../../hooks/useStudyProfile';
 import { useClassChallenge } from '../../hooks/useClassChallenge';
 import { WeeklyFocusCard } from '../shared/WeeklyFocusCard';
 import { DailyGoalRing } from '../shared/DailyGoalRing';
-import { dailyGoalFor } from '../../lib/studyProfile';
+import { dailyGoalFor, reviewNewShare } from '../../lib/studyProfile';
 import { getLearnCardAttempts, getPreferredAreas } from '../../lib/preferences';
-import { firstRunTitle, minutesFor } from '../../lib/sessionCopy';
+import { DAILY_BUTTON_LINES, dailyShareLine, firstRunTitle, minutesFor } from '../../lib/sessionCopy';
 import { useTodayData } from '../../hooks/useTodayData';
 import { dueStructureIds, reviewItemsInArea } from '../../lib/reviewQueue';
 import type { RevisionSetupParams } from '../../hooks/useRevisionSession';
@@ -39,6 +39,8 @@ interface MobileTodayProps {
   onNavigateTab: (tab: MobileTab) => void;
 }
 
+const buttonLine = { font: '400 13px/1.45 var(--font-ui)', color: 'var(--ink3)' } as const;
+
 /** Screen 02 (mobile). Single decision on open: due count, one primary action. */
 export function MobileToday({ access, repository, userId, content, onStart, onCustomSession, onOpenMuscle, onNavigateTab }: MobileTodayProps) {
   const { loading, streak, allMastery, weakest, reviewItems, spreadItems, dueCount: dueCountAll, facts, weekBuckets, weekMax, dayLabels, questionsToday } = useTodayData(repository, userId, content, access.areas);
@@ -50,7 +52,6 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
   // One area picked for today's review — see Today.tsx.
   const [reviewArea, setReviewArea] = useState<Area | 'all'>('all');
   const only = reviewArea !== 'all' && access.areas.includes(reviewArea) ? reviewArea : null;
-  const areas = only ? [only] : preferredAreas.length ? preferredAreas : undefined;
   const dueCount = only ? dueStructureIds(reviewItemsInArea(reviewItems, only, content.structuresById)).size : dueCountAll;
   const navigate = useNavigate();
 
@@ -58,12 +59,13 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
   // (lib/dailySession.ts), leaned by the questionnaire's answers.
   const studyProfile = useStudyProfile();
   const challenge = useClassChallenge(userId);
-  const handleStart = (style: DailyStyle = 'continue', focus?: WeeklyFocus) => {
+  const handleStart = (style: DailyStyle = 'continue', focus?: WeeklyFocus, pickedArea: Area | null = only) => {
+    const sessionAreas = pickedArea ? [pickedArea] : preferredAreas.length ? preferredAreas : undefined;
     const { questions, params } = buildDailySession({
       content,
       entitledAreas: access.areas,
-      areas,
-      only,
+      areas: sessionAreas,
+      only: pickedArea,
       firstRun,
       reviewItems,
       spreadItems,
@@ -77,6 +79,22 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
     });
     onStart(questions, params);
   };
+
+  // "Another N" at the end of a review (App.tsx) comes back here to build the
+  // next one, once this screen has the answers just given.
+  const location = useLocation();
+  const startDaily = (location.state as { startDaily?: RevisionSetupParams['daily'] } | null)?.startDaily;
+  const startedDaily = useRef(false);
+  useEffect(() => {
+    if (!startDaily || loading || startedDaily.current) return;
+    startedDaily.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    const picked = startDaily.only && access.areas.includes(startDaily.only) ? startDaily.only : null;
+    setReviewArea(picked ?? 'all');
+    handleStart(startDaily.style, undefined, picked);
+    // Once per return; handleStart reads the freshly loaded data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDaily, loading]);
 
   return (
     <MobileShell tabs={{ active: 'today', onNavigate: onNavigateTab }}>
@@ -115,7 +133,7 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
           {firstRun
             ? `${STARTER_COUNT} questions, about ${minutesFor(STARTER_COUNT)} minutes. Multiple choice and locate-on-the-image, nothing harder yet.`
             : dueCount > 0
-              ? 'Keep going finishes the structures you are on. New set moves to ones you have not seen lately, with more new material.'
+              ? dailyShareLine(Math.round(reviewNewShare(studyProfile.profile) * 100))
               : `${only ? `Nothing due in the ${AREA_LABELS[only].toLowerCase()}` : 'All caught up'}. A review now brings your weaker questions forward, plus new material; anything you know well waits until it is due.`}
         </p>
 
@@ -148,6 +166,7 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
           >
             {firstRun ? 'Start your first session' : 'Keep going'}
           </button>
+          {!firstRun && <p className="mt-1.5" style={buttonLine}>{DAILY_BUTTON_LINES.continue}</p>}
           {!firstRun && (
             <button
               type="button"
@@ -159,6 +178,7 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
               New set
             </button>
           )}
+          {!firstRun && <p className="mt-1.5" style={buttonLine}>{DAILY_BUTTON_LINES.fresh}</p>}
           <button
             type="button"
             onClick={onCustomSession}
@@ -168,6 +188,7 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
           >
             Custom session
           </button>
+          {!firstRun && <p className="mt-1.5" style={buttonLine}>{DAILY_BUTTON_LINES.custom}</p>}
         </div>
 
         {/* After the first session, never before it: a focus means nothing until something has been met. */}

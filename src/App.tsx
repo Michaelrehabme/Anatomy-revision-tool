@@ -1006,6 +1006,16 @@ function App() {
                   // mockup's startSession/`this.go('session')` resets and starts over, unlike
                   // desktop's "Retry the N missed" which is deliberately missed-scoped.
                   const params = session.setupParams ?? { types: ['oina', 'mcq'] as QuestionType[], mode: 'practice' as const };
+                  // A review from Today's buttons is rebuilt there, from fresh
+                  // data, the way the button built it. Re-run here it was a
+                  // plain weighted draw that ignored the student's share of new
+                  // structures and the due queue alike (owner, 28 Nov 2026: "since
+                  // [choosing 50%] I haven't had any new questions").
+                  if (params.daily) {
+                    session.reset();
+                    navigate('/', { state: { startDaily: params.daily } });
+                    return;
+                  }
                   const factMastery =
                     params.types.includes('oina') && repository && userId
                       ? await repository.listFactMastery(userId)

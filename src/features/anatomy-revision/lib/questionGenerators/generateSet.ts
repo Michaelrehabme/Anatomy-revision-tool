@@ -98,6 +98,14 @@ export interface RevisionSetConfig {
   maxPerStructure?: number;
   /** Share of a `reviewItems` session kept for structures never answered. Defaults to NEW_SHARE. */
   newShare?: number;
+  /**
+   * Which new structures a `reviewItems` session meets first (owner, 28 Nov
+   * 2026), so Today's two buttons differ even with the same share of new:
+   *   recent  from the regions the student has worked on lately ("Keep going")
+   *   least   from the regions they have touched least ("New set")
+   * Undefined: the weighted order alone, as before.
+   */
+  newFrom?: 'recent' | 'least';
   /** Fixed seed for deterministic/testable generation. Defaults to time-based. */
   seed?: number;
   /**
@@ -408,6 +416,7 @@ function blendReviewItems(
   cap: number,
   newIds: ReadonlySet<string> | null,
   newShare: number = NEW_SHARE,
+  newRank?: (structureId: string) => number,
 ): RevisionQuestion[] {
   const byKey = new Map<string, RevisionQuestion[]>();
   for (const q of ordered) {
@@ -456,7 +465,11 @@ function blendReviewItems(
   }
   // Structures with a question to answer first: the share is of answers, and
   // a flashcard alone asks nothing. The sort is stable, so the weighting holds.
-  units.sort((a, b) => Number(a.question.type === 'flashcard') - Number(b.question.type === 'flashcard'));
+  // Then by region, where the caller asked for a lean (RevisionSetConfig.newFrom).
+  const rankOf = (u: (typeof units)[number]) => newRank?.(u.question.structureId) ?? 0;
+  units.sort(
+    (a, b) => Number(a.question.type === 'flashcard') - Number(b.question.type === 'flashcard') || rankOf(a) - rankOf(b),
+  );
   const intro = new Map<string, RevisionQuestion>();
   let nextUnit = 0;
   const takeNew = (limit: number) => {
@@ -494,6 +507,42 @@ function blendReviewItems(
     out.push(q);
   }
   return out;
+}
+
+/** How far back counts as "worked on lately" for RevisionSetConfig.newFrom 'recent'. */
+export const RECENT_REGION_DAYS = 14;
+
+/**
+ * A sort key for new structures by their area (shoulder, knee and so on;
+ * RevisionSetConfig.newFrom), lower first. 'recent': the areas with the most
+ * structures answered in the last RECENT_REGION_DAYS come first. 'least': the
+ * areas with the fewest structures ever answered come first. A structure in
+ * several areas counts in each, and is ranked by its best one. Undefined
+ * without a lean.
+ */
+function newRegionRank(
+  config: RevisionSetConfig,
+  byId: ReadonlyMap<string, AnatomyStructure>,
+): ((structureId: string) => number) | undefined {
+  if (!config.newFrom) return undefined;
+  const since = new Date((config.now ?? new Date()).getTime() - RECENT_REGION_DAYS * 86_400_000).toISOString();
+  const counted = new Set<string>();
+  const perArea = new Map<Area, number>();
+  for (const row of [...(config.mastery ?? []), ...(config.factMastery ?? [])]) {
+    if (row.attemptsTotal === 0 || counted.has(row.structureId)) continue;
+    if (config.newFrom === 'recent' && !(row.lastAttemptAt >= since)) continue;
+    const structure = byId.get(row.structureId);
+    if (!structure) continue;
+    counted.add(row.structureId);
+    for (const area of areasOf(structure)) perArea.set(area, (perArea.get(area) ?? 0) + 1);
+  }
+  return (structureId) => {
+    const structure = byId.get(structureId);
+    if (!structure) return 0;
+    const counts = areasOf(structure).map((a) => perArea.get(a) ?? 0);
+    if (!counts.length) return 0;
+    return config.newFrom === 'recent' ? -Math.max(...counts) : Math.min(...counts);
+  };
 }
 
 /**
@@ -907,7 +956,16 @@ export function generateRevisionSet(
   const selected = !count
     ? balanced
     : config.reviewItems
-      ? blendReviewItems(balanced, config.reviewItems, count, rng, cap, newStructureIds(areaPool, config.mastery ?? [], config.factMastery), config.newShare)
+      ? blendReviewItems(
+          balanced,
+          config.reviewItems,
+          count,
+          rng,
+          cap,
+          newStructureIds(areaPool, config.mastery ?? [], config.factMastery),
+          config.newShare,
+          newRegionRank(config, indexes.byId),
+        )
     : config.priorityStructureIds?.length
       ? blendPriorityWithRest(balanced, config.priorityStructureIds, count, config.reviewShare, rng, cap, newStructureIds(pool, config.mastery))
       : // Breadth over depth here too: the mastery weighting front-loads a weak
