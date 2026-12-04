@@ -143,7 +143,7 @@ export function MobileLocateStructureSession({
             </button>
           ) : (
             <div className="mt-4.5">
-              <ConfidenceButtons onRate={locate.handleRate} label="How did that feel?" />
+              <ConfidenceButtons onRate={locate.handleRate} label="How did that feel?" correct={locate.result?.correct} />
             </div>
           )}
         </BottomSheet>

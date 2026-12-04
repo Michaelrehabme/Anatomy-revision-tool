@@ -171,7 +171,7 @@ export function MultiSelectSession({ question, onAnswer, onNext, examMode }: Mul
             </div>
             {!rated && (
               <div className="mt-4">
-                <ConfidenceButtons onRate={handleRate} />
+                <ConfidenceButtons onRate={handleRate} correct={score.isFullyCorrect} partialCredit={score.score} />
               </div>
             )}
           </div>

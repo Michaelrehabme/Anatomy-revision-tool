@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { Confidence } from '../../types/attempt';
 import { recordHintShown, shouldShowHint } from '../../lib/firstTimeHints';
+import { RatingPreviewContext, daysLabel } from './ratingPreview';
 
 const OPTIONS: { value: Confidence; label: string; hint: string }[] = [
   { value: 'hard', label: 'Hard', hint: '1 day' },
@@ -12,7 +13,17 @@ interface ConfidenceButtonsProps {
   onRate: (confidence: Confidence) => void;
   /** Desktop mockup says "How confident?", mobile says "How did that feel?" — shared component, per-breakpoint copy. */
   label?: string;
+  /**
+   * Whether the answer was right, and how much of a multi-part one. With a
+   * session's preview (RatingPreviewContext) the buttons then show the days
+   * this answer will really get for each rating, which depend on the
+   * question's level and whether it was right (owner, 4 Dec 2026: "number of
+   * real days makes sense"). Without them the labels are the usual 1/4/10.
+   */
+  correct?: boolean;
+  partialCredit?: number;
 }
+
 
 /**
  * The three confidence buttons on the answer-feedback band (mockup screen
@@ -32,8 +43,17 @@ interface ConfidenceButtonsProps {
  * read before the first question does not stick — the moment to explain it
  * is the moment it is asked.
  */
-export function ConfidenceButtons({ onRate, label = 'How confident?' }: ConfidenceButtonsProps) {
+export function ConfidenceButtons({ onRate, label = 'How confident?', correct, partialCredit }: ConfidenceButtonsProps) {
   const [showHint] = useState(() => shouldShowHint('confidence'));
+  const preview = useContext(RatingPreviewContext);
+  const hintFor = (value: Confidence, fallback: string): string => {
+    if (!preview || correct === undefined) return fallback;
+    try {
+      return daysLabel(preview(value, correct, partialCredit));
+    } catch {
+      return fallback;
+    }
+  };
   useEffect(() => {
     if (showHint) recordHintShown('confidence');
   }, [showHint]);
@@ -45,7 +65,7 @@ export function ConfidenceButtons({ onRate, label = 'How confident?' }: Confiden
       </div>
       {showHint && (
         <p className="mt-2.5 text-sm leading-snug" style={{ color: 'var(--ink2)' }}>
-          This sets when you see it again. Be honest: a lucky guess marked Easy comes back in ten days.
+          This sets when you see it again. Be honest: a lucky guess marked Easy goes the furthest out.
         </p>
       )}
       <div className="mt-3.5 flex gap-2.5">
@@ -58,7 +78,7 @@ export function ConfidenceButtons({ onRate, label = 'How confident?' }: Confiden
             style={{ border: '1.4px solid var(--line)', background: 'var(--sf)' }}
           >
             <span style={{ fontSize: 16.5, color: 'var(--ink)' }}>{opt.label}</span>
-            <span style={{ font: '400 11px/1 var(--font-mono)', color: 'var(--ink3)' }}>{opt.hint}</span>
+            <span style={{ font: '400 11px/1 var(--font-mono)', color: 'var(--ink3)' }}>{hintFor(opt.value, opt.hint)}</span>
           </button>
         ))}
       </div>

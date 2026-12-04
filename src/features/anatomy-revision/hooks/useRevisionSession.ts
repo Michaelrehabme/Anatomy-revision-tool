@@ -1,5 +1,5 @@
 import { trackStep } from '../../feedback/data/telemetry';
-import { useCallback, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { FlashcardQuestion, MCQQuestion, RevisionQuestion } from '../types/question';
 import type { Category, Difficulty } from '../types/structure';
 import { emptyCategoryBreakdown } from '../types/structure';
@@ -12,7 +12,7 @@ import type { AnatomyRepository } from '../data/repository';
 import { updateMasteryAfterAttempt } from '../lib/mastery';
 import { markSeen, rungOfQuestion } from '../lib/ladder';
 import { factsIndex, masteryLevel, structureLevel, type MasteryLevel } from '../lib/masteryLevel';
-import { skillOf, updateFactMasteryAfterAttempt } from '../lib/factMastery';
+import { skillOf, updateFactMasteryAfterAttempt, type FactStage } from '../lib/factMastery';
 import { askedAs, type AnswerRoute } from '../lib/answerRoute';
 import { STRUCTURE_INDEX_BY_ID } from '../data/structureIndex';
 import { STRUCTURE_INDEX } from '../data/structureIndex';
@@ -360,6 +360,33 @@ async function computeGamification(
 }
 
 /**
+ * Which row an answer to this question moves, and at what demand: the naming
+ * row with the rung the question asks at, or a fact row with the stage it
+ * asks at. Shared by the answer itself and the confidence buttons' preview of
+ * it, so the days a button shows are the days the answer gets.
+ */
+function scheduleTarget(question: RevisionQuestion, route?: AnswerRoute) {
+  const { credited } = askedAs(question, route);
+  const skill = skillOf(credited.type, credited.promptKind);
+  const askedRung = rungOfQuestion(
+    credited.type,
+    isTypedIdentifyQuestion(question) ? question.hints : undefined,
+    credited.promptKind,
+  );
+  const askedStage: FactStage = isOinaQuestion(question)
+    ? question.format === 'select'
+      ? 'select'
+      : question.hints === 'none'
+        ? 'typed-bare'
+        : 'typed-hinted'
+    : 'select';
+  return { skill, askedRung, askedStage };
+}
+
+/** Days until a question comes back for each rating, given whether it was answered right. */
+export type RatingPreview = (confidence: Confidence, correct: boolean, partialCredit?: number) => number;
+
+/**
  * Owns the setup -> in-progress -> results state machine for a revision
  * session, and persists attempts/mastery/summary through the repository as
  * the session progresses. App.tsx switches its rendered view on `phase`
@@ -402,7 +429,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
         // A locate question answered in words is recorded as what it was, and
         // credited where lib/answerRoute.ts says — since the owner's decision
         // of 5 October 2026, as the locate question it answered.
-        const { recorded, credited } = askedAs(currentQuestion, record.route);
+        const { recorded } = askedAs(currentQuestion, record.route);
         const persist = async () => {
           const attemptNumber = await repository.recordQuestionExposure(userId, record.questionId);
           const attempt: UserAttempt = {
@@ -454,7 +481,8 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
           // row. A missed origin used to drag the whole deltoid back to
           // tomorrow, and an easy naming answer could be undone by the next
           // fact question on the same structure.
-          const skill = skillOf(credited.type, credited.promptKind);
+          const target = scheduleTarget(currentQuestion, record.route);
+          const skill = target.skill;
           const existingMastery = await repository.getMasteryForStructure(userId, record.structureId);
           // The rows are read once per session and kept here, not re-read per
           // answer: a long-standing student has hundreds, and every answer
@@ -477,11 +505,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
               // on answers at the structure's own rung or harder (lib/ladder.ts).
               // Without it a run of locate taps carried a structure to typed-bare
               // and the next session asked for its name with no hints.
-              askedRung: rungOfQuestion(
-                credited.type,
-                isTypedIdentifyQuestion(currentQuestion) ? currentQuestion.hints : undefined,
-                credited.promptKind,
-              ),
+              askedRung: target.askedRung,
             });
             wrongInARow = nextWrongInARow(existingMastery?.wrongInARow, record.correct);
             nextMastery = { ...nextMastery, wrongInARow };
@@ -495,13 +519,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
               correct: record.correct,
               confidence: record.confidence,
               partialCredit: record.partialCredit,
-              askedStage: isOinaQuestion(currentQuestion)
-                ? currentQuestion.format === 'select'
-                  ? 'select'
-                  : currentQuestion.hints === 'none'
-                    ? 'typed-bare'
-                    : 'typed-hinted'
-                : 'select',
+              askedStage: target.askedStage,
             });
             wrongInARow = nextWrongInARow(existingFact?.wrongInARow, record.correct);
             nextFact.wrongInARow = wrongInARow;
@@ -622,6 +640,63 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
     }
   }, [repository, userId, state]);
 
+  // The rows the current question's answer will move, read as it is shown so
+  // the confidence buttons can say the real days each rating gives (owner,
+  // 4 Dec 2026). Read again per question: the last answer may have changed them.
+  const [previewRows, setPreviewRows] = useState<{
+    questionId: string;
+    mastery: StructureMastery | undefined;
+    fact: FactMastery | undefined;
+  } | null>(null);
+  useEffect(() => {
+    if (!repository || !userId || !currentQuestion || state.phase !== 'in-progress') return;
+    let cancelled = false;
+    const question = currentQuestion;
+    const { skill } = scheduleTarget(question);
+    void (async () => {
+      try {
+        const mastery = skill === 'identify' ? ((await repository.getMasteryForStructure(userId, question.structureId)) ?? undefined) : undefined;
+        if (skill !== 'identify' && !factRows.current) factRows.current = await repository.listFactMastery(userId);
+        const fact =
+          skill === 'identify' ? undefined : factRows.current?.find((f) => f.structureId === question.structureId && f.promptKind === skill);
+        if (!cancelled) setPreviewRows({ questionId: question.id, mastery, fact });
+      } catch {
+        // The buttons fall back to their usual labels.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [repository, userId, currentQuestion, state.phase, state.answers.length]);
+
+  const previewDays: RatingPreview | null = (() => {
+    if (!repository || !userId || !currentQuestion || previewRows?.questionId !== currentQuestion.id) return null;
+    const question = currentQuestion;
+    const rows = previewRows;
+    const target = scheduleTarget(question);
+    return (confidence, correct, partialCredit) => {
+      if (target.skill === 'identify') {
+        return updateMasteryAfterAttempt(rows.mastery, {
+          structureId: question.structureId,
+          userId,
+          correct,
+          confidence,
+          partialCredit,
+          askedRung: target.askedRung,
+        }).intervalDays!;
+      }
+      return updateFactMasteryAfterAttempt(rows.fact, {
+        userId,
+        structureId: question.structureId,
+        promptKind: target.skill,
+        correct,
+        confidence,
+        partialCredit,
+        askedStage: target.askedStage,
+      }).intervalDays!;
+    };
+  })();
+
   const isLastQuestion = state.currentIndex >= state.questions.length - 1;
 
   const levelChanges: LevelChange[] = Object.entries(state.levels)
@@ -640,6 +715,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
     gamification: state.gamification,
     levelChanges,
     persistError: state.persistError,
+    previewDays,
     retryPersist,
     dismissPersistError,
     start,
