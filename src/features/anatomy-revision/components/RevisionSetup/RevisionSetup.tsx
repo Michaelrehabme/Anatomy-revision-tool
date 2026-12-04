@@ -26,6 +26,7 @@ import type { UseEntitlement } from '../../hooks/useEntitlement';
 import { AppShell } from '../shell/AppShell';
 import { NavSidebar, type NavSection } from '../shell/NavSidebar';
 import { endOfLocalToday } from '../../lib/dueDay';
+import { getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
 
 const QUESTION_TYPE_OPTIONS = QUESTION_FORMATS;
 const ALL_QUESTION_TYPES = QUESTION_FORMATS.map((o) => o.value);
@@ -84,22 +85,25 @@ const SESSION_TYPE_OPTIONS: { value: 'practice' | 'adaptive' | 'assessment'; lab
 const TIMER_OPTIONS = [0, 10, 20, 30];
 
 export function RevisionSetup({ access, content, repository, userId, areas, onStart, onBack, onNavigate }: RevisionSetupProps) {
-  const [types, setTypes] = useState<QuestionType[]>(['mcq']);
+  // Opens on the last Custom session's choices (lib/customSetup.ts), read
+  // once: the screen owns them from here until the next Begin.
+  const [saved] = useState(() => getCustomSetup(userId));
+  const [types, setTypes] = useState<QuestionType[]>(() => saved?.types ?? ['mcq']);
   // Empty means every category, as on the area picker.
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [mode, setMode] = useState<'practice' | 'assessment' | 'adaptive'>('practice');
-  const [count, setCount] = useState(20);
-  const [customLength, setCustomLength] = useState('');
-  const [customActive, setCustomActive] = useState(false);
+  const [categories, setCategories] = useState<Category[]>(() => saved?.categories ?? []);
+  const [mode, setMode] = useState<'practice' | 'assessment' | 'adaptive'>(() => saved?.mode ?? 'practice');
+  const [count, setCount] = useState(() => saved?.count ?? 20);
+  const [customLength, setCustomLength] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customLength : ''));
+  const [customActive, setCustomActive] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customActive : false));
   // OINA sessions used to be length-less: every fact of every muscle in scope,
   // with the length picker replaced by a note saying so. That made OINA
   // un-mixable — pairing it with MCQs meant accepting however many hundred
   // cards the scope happened to hold — so the picker is back and the whole
   // sweep is one more option on it.
-  const [allCards, setAllCards] = useState(false);
-  const [useSrs, setUseSrs] = useState(true);
-  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>([...ASKED_FACT_KINDS]);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [allCards, setAllCards] = useState(() => saved?.allCards ?? false);
+  const [useSrs, setUseSrs] = useState(() => saved?.useSrs ?? true);
+  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>(() => saved?.oinaFacts ?? [...ASKED_FACT_KINDS]);
+  const [groups, setGroups] = useState<string[]>(() => saved?.groups ?? []);
   // Sticky across sessions — how many repeats help is a property of the
   // student, not of one session (see lib/preferences.ts).
   const [learnCards, setLearnCards] = useState(getLearnCardAttempts);
@@ -218,7 +222,9 @@ export function RevisionSetup({ access, content, repository, userId, areas, onSt
       categories: categories.length ? categories : undefined,
       mode,
       timerMinutes: mode === 'assessment' && timerMinutes > 0 ? timerMinutes : undefined,
+      custom: true,
     };
+    saveCustomSetup(userId, { areas: areasArray, types, categories, mode, count, allCards, useSrs, oinaFacts, groups, timerMinutes });
     const questions = generateRevisionSet(content.structures, content.images, {
       types,
       areas: areasArray,

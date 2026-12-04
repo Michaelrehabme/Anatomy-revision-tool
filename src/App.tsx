@@ -14,6 +14,7 @@ import { useIsDesktop } from './features/anatomy-revision/hooks/useIsDesktop';
 import { generateRevisionSet } from './features/anatomy-revision/lib/questionGenerators/generateSet';
 import { buildReviewQueue } from './features/anatomy-revision/lib/reviewQueue';
 import { getLearnCardAttempts, getPreferredAreas, setPreferredAreas } from './features/anatomy-revision/lib/preferences';
+import { getCustomSetup } from './features/anatomy-revision/lib/customSetup';
 import { useMastery } from './features/anatomy-revision/hooks/useMastery';
 import { STREAK_SESSION_LIMIT, streakWithFreezes } from './features/anatomy-revision/lib/streak';
 import type { Area } from './features/anatomy-revision/types/region';
@@ -325,6 +326,16 @@ function App() {
     setSelectedAreas(allowed);
     setPreferredAreas([...allowed]);
   };
+  // A Custom session's areas come back with its other choices
+  // (lib/customSetup.ts), once per account, after the entitlement has settled
+  // so a locked area is dropped rather than left as a silent filter.
+  const restoredCustomAreasFor = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (entitlement.loading || restoredCustomAreasFor.current === userId) return;
+    restoredCustomAreasFor.current = userId;
+    const saved = getCustomSetup(userId)?.areas;
+    if (saved) setSelectedAreas(new Set(saved.filter((a) => entitledAreas.includes(a))));
+  }, [userId, entitlement.loading, entitledAreas]);
   const [streak, setStreak] = useState(0);
 
   useEffect(() => {
@@ -959,6 +970,7 @@ function App() {
                 sessionMode={session.setupParams?.mode}
                 assignment={session.setupParams?.assignment}
                 onRestart={endSession}
+                onNewCustomSession={session.setupParams?.custom ? backToSetup : undefined}
                 onOpenMuscle={(id) => openMuscle(id, session.summary!.missedStructureIds)}
                 onNavigate={onNavigateSection}
                 onRetryIncorrect={async () => {
@@ -1000,6 +1012,7 @@ function App() {
                 sessionMode={session.setupParams?.mode}
                 assignment={session.setupParams?.assignment}
                 onDone={endSession}
+                onNewCustomSession={session.setupParams?.custom ? backToSetup : undefined}
                 onNavigateTab={mobileNavigate}
                 onRetry={async () => {
                   // Mobile's "Another N" re-runs the same setup fresh (not missed-only) — the
