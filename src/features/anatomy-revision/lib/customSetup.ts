@@ -103,3 +103,12 @@ export function saveCustomSetup(userId: string | null, choices: CustomSetupChoic
 export function lengthPickerState(count: number, presets: readonly number[]): { customActive: boolean; customLength: string } {
   return presets.includes(count) ? { customActive: false, customLength: '' } : { customActive: true, customLength: String(count) };
 }
+
+/** Forgets the saved setup, for the setup screen's "Reset choices". */
+export function clearCustomSetup(userId: string | null): void {
+  try {
+    localStorage.removeItem(keyFor(userId));
+  } catch {
+    // Nothing saved that we can reach; nothing to forget.
+  }
+}

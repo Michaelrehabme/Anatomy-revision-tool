@@ -23,7 +23,7 @@ import { Tour } from '../shared/Tour';
 import type { MobileTab } from './MobileTabBar';
 import { QUESTION_FORMATS } from '../../lib/questionFormats';
 import { endOfLocalToday } from '../../lib/dueDay';
-import { getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
+import { clearCustomSetup, getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
 
 /**
  * The phone reads the same Title-case names as the desktop and the session
@@ -109,6 +109,36 @@ export function MobileRevisionSetup({ access, content, repository, userId, areas
   const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>(() => saved?.oinaFacts ?? [...ASKED_FACT_KINDS]);
   const [groups, setGroups] = useState<string[]>(() => saved?.groups ?? []);
   const [learnCards, setLearnCards] = useState(getLearnCardAttempts);
+
+  // "Reset choices" puts every option on this screen back to how a first
+  // visit shows it and forgets the saved setup, so a reload does not bring
+  // it back. The areas belong to the step before and stay as picked; how
+  // many learn cards to show is a study preference, set in Account.
+  const isDefaultSetup =
+    types.length === 2 && types.includes('mcq') && types.includes('identify-typed') &&
+    categories.length === 0 &&
+    mode === 'practice' &&
+    count === 15 &&
+    !customActive &&
+    !allCards &&
+    useSrs &&
+    oinaFacts.length === ASKED_FACT_KINDS.length &&
+    groups.length === 0 &&
+    timerMinutes === 0;
+  const resetChoices = () => {
+    setTypes(['mcq', 'identify-typed']);
+    setCategories([]);
+    setMode('practice');
+    setCount(15);
+    setCustomLength('');
+    setCustomActive(false);
+    setAllCards(false);
+    setUseSrs(true);
+    setOinaFacts([...ASKED_FACT_KINDS]);
+    setGroups([]);
+    setTimerMinutes(0);
+    clearCustomSetup(userId);
+  };
 
   const chooseLearnCards = (value: number) => {
     setLearnCards(value);
@@ -230,9 +260,21 @@ export function MobileRevisionSetup({ access, content, repository, userId, areas
   return (
     <MobileShell tabs={{ active: 'today', onNavigate: onNavigateTab }}>
       <div className="px-6.5 pt-4 pb-7.5">
-        <button type="button" onClick={onBack} className="border-0 bg-transparent p-0 pb-2.5" style={{ fontSize: 14.5, color: 'var(--ink3)' }}>
-          &larr; Areas
-        </button>
+        <div className="pb-2.5 flex items-center justify-between">
+          <button type="button" onClick={onBack} className="border-0 bg-transparent p-0" style={{ fontSize: 14.5, color: 'var(--ink3)' }}>
+            &larr; Areas
+          </button>
+          {!isDefaultSetup && (
+            <button
+              type="button"
+              onClick={resetChoices}
+              className="border-0 bg-transparent p-0 underline underline-offset-4"
+              style={{ fontSize: 14.5, color: 'var(--ink3)' }}
+            >
+              Reset choices
+            </button>
+          )}
+        </div>
         <h2
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 33, lineHeight: 1.05, letterSpacing: '-.02em', margin: '2px 0 4px' }}
         >

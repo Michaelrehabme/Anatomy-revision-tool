@@ -26,7 +26,7 @@ import type { UseEntitlement } from '../../hooks/useEntitlement';
 import { AppShell } from '../shell/AppShell';
 import { NavSidebar, type NavSection } from '../shell/NavSidebar';
 import { endOfLocalToday } from '../../lib/dueDay';
-import { getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
+import { clearCustomSetup, getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
 
 const QUESTION_TYPE_OPTIONS = QUESTION_FORMATS;
 const ALL_QUESTION_TYPES = QUESTION_FORMATS.map((o) => o.value);
@@ -109,6 +109,36 @@ export function RevisionSetup({ access, content, repository, userId, areas, onSt
   const [learnCards, setLearnCards] = useState(getLearnCardAttempts);
   const [timerMinutes, setTimerMinutes] = useState(0);
   const [starting, setStarting] = useState(false);
+
+  // "Reset choices" puts every option on this screen back to how a first
+  // visit shows it and forgets the saved setup, so a reload does not bring
+  // it back. The areas belong to the step before and stay as picked; how
+  // many learn cards to show is a study preference, set in Account.
+  const isDefaultSetup =
+    types.length === 1 && types.includes('mcq') &&
+    categories.length === 0 &&
+    mode === 'practice' &&
+    count === 20 &&
+    !customActive &&
+    !allCards &&
+    useSrs &&
+    oinaFacts.length === ASKED_FACT_KINDS.length &&
+    groups.length === 0 &&
+    timerMinutes === 0;
+  const resetChoices = () => {
+    setTypes(['mcq']);
+    setCategories([]);
+    setMode('practice');
+    setCount(20);
+    setCustomLength('');
+    setCustomActive(false);
+    setAllCards(false);
+    setUseSrs(true);
+    setOinaFacts([...ASKED_FACT_KINDS]);
+    setGroups([]);
+    setTimerMinutes(0);
+    clearCustomSetup(userId);
+  };
 
   const chooseLearnCards = (value: number) => {
     setLearnCards(value);
@@ -265,9 +295,21 @@ export function RevisionSetup({ access, content, repository, userId, areas, onSt
       }
     >
       <div className="flex flex-col px-16 pt-16 pb-14">
-        <button type="button" onClick={onBack} className="mb-3 text-left text-[15px]" style={{ color: 'var(--ink3)' }}>
-          &larr; Areas
-        </button>
+        <div className="mb-3 flex items-center justify-between">
+          <button type="button" onClick={onBack} className="text-left text-[15px]" style={{ color: 'var(--ink3)' }}>
+            &larr; Areas
+          </button>
+          {!isDefaultSetup && (
+            <button
+              type="button"
+              onClick={resetChoices}
+              className="border-0 bg-transparent p-0 underline underline-offset-4"
+              style={{ fontSize: 15, color: 'var(--ink3)' }}
+            >
+              Reset choices
+            </button>
+          )}
+        </div>
         <h2
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 52, lineHeight: 1.02, letterSpacing: '-.026em', margin: '0 0 10px' }}
         >

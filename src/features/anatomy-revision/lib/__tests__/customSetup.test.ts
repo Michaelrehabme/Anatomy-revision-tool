@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getCustomSetup, lengthPickerState, parseCustomSetup, saveCustomSetup, type CustomSetupChoices } from '../customSetup';
+import { clearCustomSetup, getCustomSetup, lengthPickerState, parseCustomSetup, saveCustomSetup, type CustomSetupChoices } from '../customSetup';
 
 const choices: CustomSetupChoices = {
   areas: ['shoulder'],
@@ -22,6 +22,14 @@ describe('customSetup', () => {
     expect(getCustomSetup('u1')).toEqual(choices);
     expect(getCustomSetup('u2')).toBeNull();
     expect(getCustomSetup(null)).toBeNull();
+  });
+
+  it('forgets a setup on reset, for that account only', () => {
+    saveCustomSetup('u1', choices);
+    saveCustomSetup('u2', choices);
+    clearCustomSetup('u1');
+    expect(getCustomSetup('u1')).toBeNull();
+    expect(getCustomSetup('u2')).toEqual(choices);
   });
 
   it('drops retired formats and unknown values but keeps the rest', () => {
