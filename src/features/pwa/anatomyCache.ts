@@ -26,7 +26,9 @@
 // and landmark pictures under the same file names.
 // 2026-11-29a: the ankle-foot turntable is re-rendered with one leg under the
 // same file names.
-export const ANATOMY_CACHE_VERSION = '2026-11-29a';
+// 2026-12-04a: the spine turntable is re-rendered at twice the resolution under
+// the same file names.
+export const ANATOMY_CACHE_VERSION = '2026-12-04a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
