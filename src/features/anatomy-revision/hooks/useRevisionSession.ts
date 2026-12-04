@@ -431,34 +431,44 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
         // of 5 October 2026, as the locate question it answered.
         const { recorded } = askedAs(currentQuestion, record.route);
         const persist = async () => {
-          const attemptNumber = await repository.recordQuestionExposure(userId, record.questionId);
-          const attempt: UserAttempt = {
-            id: `attempt-${state.sessionId}-${state.currentIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            userId,
-            sessionId: state.sessionId,
-            questionId: record.questionId,
-            questionType: recorded.type,
-            structureId: record.structureId,
-            promptKind: recorded.promptKind,
-            region: currentQuestion.region,
-            category: currentQuestion.category,
-            correct: record.correct,
-            confidence: record.confidence,
-            hitDistance: record.hitDistance,
-            accuracy: record.accuracy,
-            selectedAnswer: record.selectedAnswer,
-            correctAnswer: record.correctAnswer,
-            attemptNumber,
-            timestamp: new Date().toISOString(),
-            durationMs,
-            graded: record.graded,
-            hints: isTypedIdentifyQuestion(currentQuestion)
-              ? (currentQuestion.hints ?? 'full')
-              : isOinaQuestion(currentQuestion) && currentQuestion.format === 'typed'
-                ? (currentQuestion.hints ?? 'none')
-                : undefined,
-          };
-          await repository.recordAttempt(attempt);
+          // The answer's record and its schedule are written side by side, not
+          // one after the other (owner, 4 Dec 2026: due dates did not update
+          // straight away after a custom session). The record waits on a
+          // transaction and a server round trip; the schedule used to wait on
+          // both before it was even worked out, so a student who finished and
+          // opened the Atlas could beat the last answers' new dates there.
+          const attemptWrite = (async () => {
+            const attemptNumber = await repository.recordQuestionExposure(userId, record.questionId);
+            const attempt: UserAttempt = {
+              id: `attempt-${state.sessionId}-${state.currentIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              userId,
+              sessionId: state.sessionId,
+              questionId: record.questionId,
+              questionType: recorded.type,
+              structureId: record.structureId,
+              promptKind: recorded.promptKind,
+              region: currentQuestion.region,
+              category: currentQuestion.category,
+              correct: record.correct,
+              confidence: record.confidence,
+              hitDistance: record.hitDistance,
+              accuracy: record.accuracy,
+              selectedAnswer: record.selectedAnswer,
+              correctAnswer: record.correctAnswer,
+              attemptNumber,
+              timestamp: new Date().toISOString(),
+              durationMs,
+              graded: record.graded,
+              hints: isTypedIdentifyQuestion(currentQuestion)
+                ? (currentQuestion.hints ?? 'full')
+                : isOinaQuestion(currentQuestion) && currentQuestion.format === 'typed'
+                  ? (currentQuestion.hints ?? 'none')
+                  : undefined,
+            };
+            await repository.recordAttempt(attempt);
+          })();
+          // Awaited below; this only keeps an early failure elsewhere from leaving it unhandled.
+          attemptWrite.catch(() => undefined);
 
           // Flashcards are purely for learning since CR-018 — they carry no
           // judgement, so they must not feed SM-2 scheduling. The exposure is
@@ -467,6 +477,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
           // the ladder's flashcard rung (lib/ladder.ts) and counts as met on
           // the account page, without a schedule or an accuracy.
           if (record.graded === false) {
+            await attemptWrite;
             const seen = await repository.getMasteryForStructure(userId, record.structureId);
             if (!seen) {
               const seenRow = markSeen(record.structureId, userId);
@@ -549,6 +560,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
             from: levelOf(existingMastery ?? undefined, factsBefore),
             to: levelOf(nextMastery, factsAfter),
           });
+          await attemptWrite;
         };
 
         try {
