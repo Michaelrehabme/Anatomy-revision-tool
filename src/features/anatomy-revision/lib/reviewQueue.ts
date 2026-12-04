@@ -1,5 +1,7 @@
 import type { FactMastery, StructureMastery } from '../types/attempt';
 import { factDueAt, factIntervalDays } from './factMastery';
+import { namingDueAt } from './mastery';
+import { shakyLately } from './recentAnswers';
 import type { SkillKind } from './masteryLevel';
 import { areasOf, type AnatomyStructure } from '../types/structure';
 import type { Area } from '../types/region';
@@ -25,9 +27,15 @@ export interface ReviewItem {
  * long interval and is left alone until it is due (owner, 2 Oct 2026: "if I'm
  * consistently getting the identify question for the deltoid right and finding
  * it easy I shouldn't see that question for another 10 days").
+ *
+ * Shaky means the LAST MONTH (owner, 4 Dec 2026: "80% accuracy overall is
+ * [not] a good measure - in the past month would be more realistic"). It was
+ * all-time accuracy under 80%, so a question the student used to miss a lot
+ * and now gets right was pulled forward whenever a review ran short, however
+ * it was rated. Now it is under 80% right over at least three answers in the
+ * last 30 days (lib/recentAnswers.ts).
  */
 export const WEAK_INTERVAL_DAYS = 1;
-export const WEAK_ACCURACY = 0.8;
 
 /**
  * Fact kinds the daily review never asks, so never counted as due (owner, 28
@@ -84,14 +92,14 @@ export function buildReviewQueue(
   const items: (ReviewItem & { weak: boolean })[] = [];
 
   for (const m of mastery) {
-    if (!eligible.has(m.structureId) || !m.dueAt || m.attemptsTotal === 0) continue;
-    const accuracy = m.recentAccuracy ?? m.attemptsCorrect / m.attemptsTotal;
+    const dueAt = namingDueAt(m);
+    if (!eligible.has(m.structureId) || !dueAt || m.attemptsTotal === 0) continue;
     items.push({
       structureId: m.structureId,
       kind: 'identify',
-      dueAt: m.dueAt,
-      due: m.dueAt <= nowIso,
-      weak: (m.intervalDays ?? 1) <= WEAK_INTERVAL_DAYS || accuracy < WEAK_ACCURACY,
+      dueAt,
+      due: dueAt <= nowIso,
+      weak: (m.intervalDays ?? 1) <= WEAK_INTERVAL_DAYS || shakyLately(m.recentAnswers, now),
     });
   }
   for (const f of facts) {
@@ -102,7 +110,7 @@ export function buildReviewQueue(
       kind: f.promptKind,
       dueAt,
       due: dueAt <= nowIso,
-      weak: factIntervalDays(f) <= WEAK_INTERVAL_DAYS || f.attemptsCorrect / f.attemptsTotal < WEAK_ACCURACY,
+      weak: factIntervalDays(f) <= WEAK_INTERVAL_DAYS || shakyLately(f.recentAnswers, now),
     });
   }
 
@@ -157,7 +165,8 @@ export function soonestDueByStructure(
     if (!current || dueAt < current) soonest.set(structureId, dueAt);
   };
   for (const m of mastery) {
-    if (m.dueAt && m.attemptsTotal > 0) note(m.structureId, m.dueAt);
+    const dueAt = namingDueAt(m);
+    if (dueAt && m.attemptsTotal > 0) note(m.structureId, dueAt);
   }
   for (const f of facts) {
     if (f.attemptsTotal > 0 && isReviewedKind(f.promptKind)) note(f.structureId, factDueAt(f));

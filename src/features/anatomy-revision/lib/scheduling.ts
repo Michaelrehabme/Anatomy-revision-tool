@@ -1,4 +1,5 @@
 import type { StructureMastery } from '../types/attempt';
+import { RECENT_WINDOW_DAYS } from './recentAnswers';
 
 /**
  * Turns recorded per-structure performance into selection weights, so a
@@ -44,7 +45,18 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * single lucky first answer reads as 100% mastered and buries the structure,
  * and a single unlucky one pins it to the top of every session for days.
  */
-function smoothedAccuracy(mastery: Pick<StructureMastery, 'attemptsTotal' | 'attemptsCorrect'>): number {
+function smoothedAccuracy(
+  mastery: Pick<StructureMastery, 'attemptsTotal' | 'attemptsCorrect' | 'recentAnswers'>,
+  now: Date,
+): number {
+  // The last month where the row keeps it (owner, 4 Dec 2026: target what the
+  // student is struggling with now, not what they used to get wrong); all-time
+  // on rows from before that was kept.
+  if (mastery.recentAnswers?.length) {
+    const from = now.getTime() - RECENT_WINDOW_DAYS * MS_PER_DAY;
+    const recent = mastery.recentAnswers.filter((a) => Date.parse(a.at) >= from);
+    if (recent.length) return (recent.filter((a) => a.correct).length + 1) / (recent.length + 2);
+  }
   return (mastery.attemptsCorrect + 1) / (mastery.attemptsTotal + 2);
 }
 
@@ -75,12 +87,12 @@ function dueFactor(mastery: Pick<StructureMastery, 'dueAt' | 'intervalDays'>, no
 
 /** Selection weight for one structure. `undefined` mastery means never attempted. */
 export function structureWeight(
-  mastery: Pick<StructureMastery, 'attemptsTotal' | 'attemptsCorrect' | 'dueAt' | 'intervalDays'> | undefined,
+  mastery: Pick<StructureMastery, 'attemptsTotal' | 'attemptsCorrect' | 'dueAt' | 'intervalDays' | 'recentAnswers'> | undefined,
   now: Date = new Date(),
 ): number {
   if (!mastery || mastery.attemptsTotal <= 0) return UNSEEN_WEIGHT;
 
-  const accuracyFactor = 1 + (1 - smoothedAccuracy(mastery)) * ACCURACY_SPREAD;
+  const accuracyFactor = 1 + (1 - smoothedAccuracy(mastery, now)) * ACCURACY_SPREAD;
   return Math.max(MIN_WEIGHT, accuracyFactor * dueFactor(mastery, now));
 }
 
