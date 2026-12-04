@@ -22,7 +22,9 @@
 // 2026-11-13a: the 8 and 13 Nov re-renders were published without a bump, so
 // devices showed the old extensor digitorum longus frames under its new
 // tap areas ("the hitbox is completely off the foot", student report).
-export const ANATOMY_CACHE_VERSION = '2026-11-13a';
+// 2026-11-28a: the hand and foot re-render replaces hundreds of muscle, joint
+// and landmark pictures under the same file names.
+export const ANATOMY_CACHE_VERSION = '2026-11-28a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
