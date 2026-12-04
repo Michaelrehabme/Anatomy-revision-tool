@@ -328,11 +328,20 @@ export function buildLocateQuestions(
     const s = structureById.get(q.targetStructureId);
     return !!subject && !!s && [s.name, ...s.aliases].some((n) => n.toLowerCase() === subject);
   };
+  // A PICTURE THAT TURNS BEATS ONE THAT DOES NOT. Comparing area alone asked the
+  // toe bones on the flat bone plate, where they trace larger, instead of on the
+  // forefoot turntable that shows them from every side and from above and below
+  // (owner, 4 Dec 2026). So the set with more frames to turn to wins first.
+  const framesOf = (q: LocateQuestion) => q.frameImageIds?.length ?? 1;
   const best = new Map<string, LocateQuestion>();
   for (const q of questions) {
     const cur = best.get(q.targetStructureId);
     if (!cur) { best.set(q.targetStructureId, q); continue; }
-    const better = isOwn(q) !== isOwn(cur) ? isOwn(q) : areaOf(q) > areaOf(cur);
+    const better = isOwn(q) !== isOwn(cur)
+      ? isOwn(q)
+      : framesOf(q) !== framesOf(cur)
+        ? framesOf(q) > framesOf(cur)
+        : areaOf(q) > areaOf(cur);
     if (better) best.set(q.targetStructureId, q);
   }
   const keep = new Set(best.values());
