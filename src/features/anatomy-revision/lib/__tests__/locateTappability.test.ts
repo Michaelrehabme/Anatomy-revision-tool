@@ -54,7 +54,10 @@ describe('buildLocateQuestions', () => {
     expect(new Set(q.map((x) => x.targetStructureId)).size).toBeGreaterThan(280);
     // 444 since 17 Oct 2026, when ligaments stopped being asked from a
     // picture at all (data/clinicalLigaments.ts): 151 questions, on purpose.
-    expect(q.length).toBeGreaterThan(430);
+    // One question per structure since 28 Nov 2026 (owner: "a different angle
+    // doesnt make it a different question"): the landmark and bone sides are
+    // one set, and a structure on two pictures is asked on the better one.
+    expect(q.length).toBe(new Set(q.map((x) => x.targetStructureId)).size);
   });
 });
 
