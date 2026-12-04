@@ -13,8 +13,13 @@ import type { RecentAnswer } from '../types/attempt';
 export const RECENT_WINDOW_DAYS = 30;
 /** Kept per row at most, newest last; plenty for a month of reviews and small enough to store on every row. */
 export const RECENT_MAX_ANSWERS = 20;
-/** Answers in the window before accuracy is judged at all: one miss out of one is not a pattern. */
-export const RECENT_MIN_ANSWERS = 3;
+/**
+ * Shakiness is judged on the last this-many answers within the month, and not
+ * at all with fewer (owner, 4 Dec 2026: "do last 5 as to get over 80% on last
+ * 3 answers you need 100%... at or more than 4/5 correct which is
+ * reasonable"). 4 of 5 is 80% and is not shaky; 3 of 5 is.
+ */
+export const RECENT_JUDGE_ANSWERS = 5;
 /** Below this share right in the window, the type is shaky and may be pulled forward. */
 export const WEAK_ACCURACY = 0.8;
 
@@ -30,10 +35,10 @@ export function withRecentAnswer(answers: readonly RecentAnswer[] | undefined, c
   return [...inWindow(answers, now), { at: now.toISOString(), correct }].slice(-RECENT_MAX_ANSWERS);
 }
 
-/** Share right over the last month, or null with too few answers in it to say. */
+/** Share right over the last five answers this month, or null with fewer than five in it. */
 export function recentShareRight(answers: readonly RecentAnswer[] | undefined, now: Date): number | null {
-  const recent = inWindow(answers, now);
-  if (recent.length < RECENT_MIN_ANSWERS) return null;
+  const recent = inWindow(answers, now).slice(-RECENT_JUDGE_ANSWERS);
+  if (recent.length < RECENT_JUDGE_ANSWERS) return null;
   return recent.filter((a) => a.correct).length / recent.length;
 }
 

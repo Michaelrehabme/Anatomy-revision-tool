@@ -32,8 +32,8 @@ export interface ReviewItem {
  * [not] a good measure - in the past month would be more realistic"). It was
  * all-time accuracy under 80%, so a question the student used to miss a lot
  * and now gets right was pulled forward whenever a review ran short, however
- * it was rated. Now it is under 80% right over at least three answers in the
- * last 30 days (lib/recentAnswers.ts).
+ * it was rated. Now it is fewer than 4 right of its last 5 answers within
+ * the last 30 days (lib/recentAnswers.ts).
  */
 export const WEAK_INTERVAL_DAYS = 1;
 
