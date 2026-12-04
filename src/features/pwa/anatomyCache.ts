@@ -28,7 +28,9 @@
 // same file names.
 // 2026-12-04a: the spine turntable is re-rendered at twice the resolution under
 // the same file names.
-export const ANATOMY_CACHE_VERSION = '2026-12-04a';
+// 2026-12-04b: turntables for the one-picture landmarks, the axis on the
+// cervical plate and the forefoot seen from above and below.
+export const ANATOMY_CACHE_VERSION = '2026-12-04b';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
