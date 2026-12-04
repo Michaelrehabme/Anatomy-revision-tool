@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_IMAGES, ALL_STRUCTURES } from '../../data/seed';
-import { buildDailySession, type DailySessionInput } from '../dailySession';
+import { buildDailySession, newMaterialAreas, type DailySessionInput } from '../dailySession';
 import { emptyStudyProfile, type StudyProfile } from '../studyProfile';
 import { AREAS } from '../../types/region';
 import { areasOf } from '../../types/structure';
@@ -194,6 +194,26 @@ describe('buildDailySession', () => {
     expect(newRegions('continue')).toHaveLength(5);
     for (const areas of newRegions('continue')) expect(areas).toContain('hip');
     for (const areas of newRegions('fresh')) expect(areas).not.toContain('hip');
+  });
+
+  it('moves on to the next area once the student has met everything in theirs (owner, 29 Nov 2026)', () => {
+    // Everything in the shoulder met: the review used to have no new questions at all.
+    const now = new Date('2026-11-29T12:00:00Z');
+    const shoulder = ALL_STRUCTURES.filter((s) => areasOf(s).includes('shoulder'));
+    const mastery: StructureMastery[] = shoulder.map((s) => ({
+      structureId: s.id, userId: 'u', attemptsTotal: 3, attemptsCorrect: 3, lastAttemptAt: '2026-11-26T12:00:00Z',
+      rung: 'mcq', intervalDays: 30, recentAccuracy: 1, dueAt: '2026-12-28T00:00:00Z',
+    }));
+    const met = new Set(shoulder.map((s) => s.id));
+    const { questions } = buildDailySession(input({ areas: ['shoulder'], mastery, now, profile: profile({ skipped: true, newMix: 'more' }) }));
+    const fresh = questions.filter((q) => q.type !== 'flashcard' && !met.has(q.structureId));
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const q of fresh) expect(areasOf(structureOf(q.structureId))).toContain('elbow');
+    expect(newMaterialAreas(ALL_STRUCTURES, mastery, [], ['shoulder'], AREAS, null)).toEqual({
+      areas: ['shoulder', 'elbow'], movedOnTo: ['elbow'], finished: ['shoulder'],
+    });
+    // While the student's own areas have enough, nothing changes.
+    expect(newMaterialAreas(ALL_STRUCTURES, [], [], ['shoulder'], AREAS, null).movedOnTo).toEqual([]);
   });
 
   it('tells "Another 20" which button built the review, so it can build the next one the same way', () => {

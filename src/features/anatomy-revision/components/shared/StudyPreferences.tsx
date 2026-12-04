@@ -4,7 +4,7 @@ import type { UseEntitlement } from '../../hooks/useEntitlement';
 import { useStudyProfile } from '../../hooks/useStudyProfile';
 import { useClassChallenge } from '../../hooks/useClassChallenge';
 import { useAuth } from '../../context/AuthProvider';
-import { getLearnCardAttempts, getPreferredAreas, LEARN_CARD_ATTEMPT_LABELS, LEARN_CARD_ATTEMPT_OPTIONS, setLearnCardAttempts } from '../../lib/preferences';
+import { getLearnCardAttempts, getPreferredAreas, LEARN_CARD_ATTEMPT_LABELS, LEARN_CARD_ATTEMPT_OPTIONS, setLearnCardAttempts, setPreferredAreas } from '../../lib/preferences';
 import {
   COURSE_LABELS,
   currentFocus,
@@ -126,6 +126,7 @@ export function StudyPreferences({ access, compact = false, part = 'all' }: { ac
   const [customOpen, setCustomOpen] = useState(false);
   const customGoal = customOpen || profile?.dailyGoal !== undefined;
   const [customMixOpen, setCustomMixOpen] = useState(false);
+  const [studying, setStudying] = useState(() => getPreferredAreas().filter((a) => access.areas.includes(a)));
   const customMix = customMixOpen || profile?.newMix === 'custom';
   const now = new Date();
   const free = access.tier === 'free';
@@ -159,7 +160,44 @@ export function StudyPreferences({ access, compact = false, part = 'all' }: { ac
     <div className="[&>:first-child]:!mt-0">
       {show('plan') && (
       <>
-      <div style={label}>Where you are starting</div>
+      {/* The areas Today's reviews take new structures from (owner, 29 Nov
+          2026). Until then only sign-up and a Custom session's picker set
+          them, out of sight, and a student whose areas were all met got no new
+          questions without knowing why. Today shows them and links here. */}
+      <div id="studying" style={label}>
+        Areas you are studying
+      </div>
+      <p className="mt-2" style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--ink3)' }}>
+        New structures in your reviews come from these. When you have met everything in them, the next area along is added.
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Areas you are studying">
+        {access.areas.map((area) => {
+          const on = studying.includes(area);
+          return (
+            <button
+              key={area}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                const next = on ? studying.filter((a) => a !== area) : [...studying, area];
+                setPreferredAreas(next);
+                setStudying(getPreferredAreas().filter((a) => access.areas.includes(a)));
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[3px] px-3.5"
+              style={chipStyle(on, compact)}
+            >
+              {AREA_LABELS[area]}
+            </button>
+          );
+        })}
+      </div>
+      {studying.length === 0 && (
+        <p className="mt-1.5" style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--ink3)' }}>
+          None picked: new structures come from every area.
+        </p>
+      )}
+
+      <div className="mt-7" style={label}>Where you are starting</div>
       {answered ? (
         <ul className="mt-2.5 flex flex-col gap-1" style={{ font: `400 ${compact ? 14 : 14.5}px/1.5 var(--font-ui)`, color: 'var(--ink2)' }}>
           {lines.map((line) => (

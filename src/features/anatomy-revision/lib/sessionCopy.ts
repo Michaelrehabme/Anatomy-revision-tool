@@ -34,3 +34,16 @@ export const DAILY_BUTTON_LINES = {
 export function dailyShareLine(percent: number): string {
   return `Both reviews give ${percent}% new structures, as set in your Account.`;
 }
+
+/**
+ * Today's line when the review's new structures have moved on past the areas
+ * the student is studying (lib/dailySession.ts newMaterialAreas). Null while
+ * their own areas still have enough.
+ */
+export function movedOnLine(chosen: readonly string[], finished: readonly string[], movedOnTo: readonly string[]): string | null {
+  if (!movedOnTo.length) return null;
+  const list = (names: readonly string[]) =>
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const why = finished.length === chosen.length ? `You have met everything in ${list(chosen)}` : `You have nearly met everything in ${list(chosen)}`;
+  return `${why}, so new structures now also come from ${list(movedOnTo)}.`;
+}
