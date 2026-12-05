@@ -24,7 +24,11 @@
 // tap areas ("the hitbox is completely off the foot", student report).
 // 2026-11-28a: the hand and foot re-render replaces hundreds of muscle, joint
 // and landmark pictures under the same file names.
-export const ANATOMY_CACHE_VERSION = '2026-11-28a';
+// 2026-11-29a: the ankle-foot turntable is re-rendered with one leg under the
+// same file names.
+// 2026-12-04a: the spine turntable is re-rendered at twice the resolution under
+// the same file names.
+export const ANATOMY_CACHE_VERSION = '2026-12-04a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
