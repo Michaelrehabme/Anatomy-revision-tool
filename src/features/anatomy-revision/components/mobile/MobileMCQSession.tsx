@@ -179,7 +179,7 @@ export function MobileMCQSession({ question, imagesById, onAnswer, onNext, onFul
             </button>
           ) : (
             <div className="mt-4.5">
-              <ConfidenceButtons onRate={handleRate} label="How did that feel?" />
+              <ConfidenceButtons onRate={handleRate} label="How did that feel?" correct={isCorrect} />
             </div>
           )}
         </BottomSheet>

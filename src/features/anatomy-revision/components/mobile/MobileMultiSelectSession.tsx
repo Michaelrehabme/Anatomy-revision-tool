@@ -166,7 +166,7 @@ export function MobileMultiSelectSession({ question, onAnswer, onNext, examMode 
             </button>
           ) : (
             <div className="mt-4.5">
-              <ConfidenceButtons onRate={handleRate} label="How did that feel?" />
+              <ConfidenceButtons onRate={handleRate} label="How did that feel?" correct={score.isFullyCorrect} partialCredit={score.score} />
             </div>
           )}
         </BottomSheet>

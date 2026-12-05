@@ -1,5 +1,6 @@
 import type { StructureMastery } from '../types/attempt';
 import type { PromptKind, QuestionType } from '../types/question';
+import type { MasteryLevel } from './masteryLevel';
 
 /**
  * The difficulty ladder a structure climbs, one rung at a time:
@@ -96,6 +97,24 @@ export function rungFor(mastery: StructureMastery | undefined, config: LadderCon
   if (accuracy >= 0.85 && mastery.attemptsTotal >= config.legacyMinAttempts['typed-bare']) return 'typed-bare';
   if (accuracy >= 0.6 && mastery.attemptsTotal >= config.legacyMinAttempts['typed-hinted']) return 'typed-hinted';
   return 'mcq';
+}
+
+/**
+ * The NAMING level a row reads as (lib/masteryLevel.ts masteryLevel): its rung,
+ * with Master on top for a run of right answers on typed-bare. Here, beside the
+ * rung, so the scheduler can bound an interval by it (lib/levelInterval.ts).
+ */
+export function namingLevelOf(mastery: StructureMastery | undefined, config: LadderConfig = LADDER_CONFIG): MasteryLevel {
+  if (!mastery || mastery.attemptsTotal === 0) return 'beginner';
+  switch (rungFor(mastery, config)) {
+    case 'flashcard':
+    case 'mcq':
+      return 'novice';
+    case 'typed-hinted':
+      return 'intermediate';
+    case 'typed-bare':
+      return (mastery.rungStreak ?? 0) >= config.masterStreak ? 'master' : 'advanced';
+  }
 }
 
 /**
