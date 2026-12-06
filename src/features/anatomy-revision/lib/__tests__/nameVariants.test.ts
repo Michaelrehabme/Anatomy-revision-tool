@@ -49,6 +49,11 @@ describe('structureNameVariants', () => {
     }
   });
 
+  it('accepts one slip that singular() would have made two: "Spinales" (student report, 5 Dec 2026)', () => {
+    const s = ALL_STRUCTURES.find((x) => x.id === 'spinalis')!;
+    expect(isAnswerMatch('Spinales ', structureNameVariants(s.name, s.aliases))).toBe(true);
+  });
+
   it('does not let one muscle answer for another', () => {
     const brevis = structureNameVariants('Peroneus Brevis', ['Fibularis brevis muscle']);
     expect(isAnswerMatch('fibularis longus', brevis)).toBe(false);
