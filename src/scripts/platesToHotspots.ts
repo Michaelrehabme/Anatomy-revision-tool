@@ -144,6 +144,14 @@ const quality = Number(args.quality ?? '82');
 const minPx = Number(args['min-px'] ?? '2500');
 const maxVertices = Number(args['max-vertices'] ?? '150');
 /**
+ * How far a simplified outline may stray from the traced edge, in pixels. The
+ * default 2 with 150 points cut the multifidus into zigzag triangles across a
+ * 1120x2800 spine plate ("too geometric, it needs to wrap around the muscle
+ * more", owner, 2 Dec 2026); that plate is traced with --max-vertices 800
+ * --epsilon 1.
+ */
+const epsilon = Number(args.epsilon ?? '2');
+/**
  * How much of a subject may sit inside another subject's holes before that
  * other subject stops being a fair target on this view.
  *
@@ -348,7 +356,7 @@ for (const dirName of readdirSync(masksRoot).sort()) {
 
     for (const { subjectId, mask, width, height } of masks) {
       if (swallows.has(subjectId)) continue;
-      const traced = maskToPolygons(mask, width, height, { maxVertices });
+      const traced = maskToPolygons(mask, width, height, { maxVertices, epsilon });
       found.push({
         structureId: subjectId,
         polygons: traced.polygons,

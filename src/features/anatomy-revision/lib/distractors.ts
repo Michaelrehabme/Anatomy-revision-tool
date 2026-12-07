@@ -15,6 +15,11 @@ import { sample, type Rng } from './rng';
  * for the nerve supply of a hamstring, "Median nerve" is eliminable on the
  * grounds that it belongs to the arm. Tier one is still narrower — same
  * subregion AND a shared group — so the closest neighbours are preferred.
+ *
+ * A shared group anywhere in the body comes only after the same body area:
+ * some groups ("joint", "palpable-landmark", "long-bone") span the whole
+ * skeleton, and a student report (28 Nov 2026) caught "Trochlear Notch", an
+ * elbow landmark, offered against the talus on a picture of the foot.
  */
 function tieredPool<T extends StructureIndexEntry>(correct: StructureIndexEntry, all: T[]): T[][] {
   const others = all.filter((s) => s.id !== correct.id);
@@ -22,13 +27,14 @@ function tieredPool<T extends StructureIndexEntry>(correct: StructureIndexEntry,
 
   const sharesGroup = (s: T) => (s.groups ?? []).some((g) => correctGroups.has(g));
   const sameSubregionAndGroup = others.filter((s) => s.subregion === correct.subregion && sharesGroup(s));
-  const sameGroup = others.filter(sharesGroup);
+  const sameRegionAndGroup = others.filter((s) => s.region === correct.region && sharesGroup(s));
   const sameRegionAndCategory = others.filter(
     (s) => s.region === correct.region && s.category === correct.category,
   );
+  const sameGroup = others.filter(sharesGroup);
   const sameCategory = others.filter((s) => s.category === correct.category);
 
-  return [sameSubregionAndGroup, sameGroup, sameRegionAndCategory, sameCategory, others];
+  return [sameSubregionAndGroup, sameRegionAndGroup, sameRegionAndCategory, sameGroup, sameCategory, others];
 }
 
 /**

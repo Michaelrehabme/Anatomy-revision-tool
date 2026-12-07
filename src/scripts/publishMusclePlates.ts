@@ -7,7 +7,7 @@ import { isMuscle } from '../features/anatomy-revision/types/structure';
 import type { ViewType } from '../features/anatomy-revision/types/image';
 import type { SubRegion } from '../features/anatomy-revision/types/region';
 import { pointInAnyPolygon } from '../features/anatomy-revision/lib/hotspot/pointInPolygon';
-import { simplifyRing } from '../features/anatomy-revision/lib/hotspot/polygonGeometry';
+import { polygonsArea, polygonsCentroid, simplifyRing } from '../features/anatomy-revision/lib/hotspot/polygonGeometry';
 import { decodePng } from './lib/png';
 import { binariseAlpha, maskToPolygons } from './lib/maskToPolygons';
 import { viewForAngle } from './lib/viewForAngle';
@@ -78,6 +78,25 @@ const coarsen = (polygons: number[][][]) =>
 const MIN_TARGET_AREA = Number(
   process.argv.includes('--min-area') ? process.argv[process.argv.indexOf('--min-area') + 1] : 0.0002,
 );
+
+/**
+ * PIECES OF A MUSCLE THE MODEL SHOWS THROUGH A GAP A REAL HEAD DOES NOT HAVE.
+ * Longus capitis reaches the basilar occiput behind the nasopharynx, and the
+ * model has no septum, conchae or pharynx in front of it, so from the front its
+ * top end shows through the nose. Rory (29 Nov 2026, after a student report):
+ * drop the hitbox where the structure cannot really be seen. Each entry drops
+ * the traced pieces that lie wholly inside the box [x0, y0, x1, y1] on that
+ * angle; the rest of the muscle keeps its hitbox.
+ */
+const HIDDEN_PIECES: Record<string, [number, number, number, number]> = {
+  'longus-capitis/a000': [0.44, 0.2, 0.56, 0.36],
+};
+const dropHiddenPieces = (key: string, polygons: number[][][]): number[][][] => {
+  const box = HIDDEN_PIECES[key];
+  if (!box) return polygons;
+  const [x0, y0, x1, y1] = box;
+  return polygons.filter((ring) => !ring.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1));
+};
 
 function parseArgs(argv: string[]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -259,8 +278,12 @@ for (const muscleId of readdirSync(rendersRoot).sort()) {
     }
 
     const mask = decodePng(join(dir, 'mask.png'));
-    const traced = maskToPolygons(binariseAlpha(mask.data, mask.width, mask.height), mask.width, mask.height,
+    const rawTrace = maskToPolygons(binariseAlpha(mask.data, mask.width, mask.height), mask.width, mask.height,
       { minComponentPx: 60, epsilon: 1.5 });
+    const kept = dropHiddenPieces(`${muscleId}/${angleDir}`, rawTrace.polygons);
+    const traced = kept.length === rawTrace.polygons.length
+      ? rawTrace
+      : { ...rawTrace, polygons: kept, area: polygonsArea(kept), centroid: polygonsCentroid(kept) };
     if (!traced.polygons.length || traced.area < MIN_TARGET_AREA) {
       skipped.push(`${muscleId} ${angleDir}: target hidden from here (${(traced.area * 100).toFixed(3)}%)`);
       continue;
