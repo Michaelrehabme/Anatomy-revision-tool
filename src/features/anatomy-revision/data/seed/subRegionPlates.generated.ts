@@ -20,6 +20,8 @@ export interface SubRegionPlate {
    * apart and what builds the image id the app groups frames by.
    */
   angle?: number;
+  /** On a tilted frame only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   title: string;
   width: number;
   height: number;
@@ -184,6 +186,8 @@ export const SUBREGION_PLATES: SubRegionPlate[] = [
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'lateral', angle: 270, title: "Lower Leg and Foot", width: 1400, height: 560 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 300, title: "Lower Leg and Foot", width: 1400, height: 560 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 330, title: "Lower Leg and Foot", width: 1400, height: 560 },
+  { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'plantar', angle: 0, elevation: -90, title: "Lower Leg and Foot", width: 796, height: 1400 },
+  { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'dorsal', angle: 0, elevation: 90, title: "Lower Leg and Foot", width: 796, height: 1400 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'plantar', title: "Lower Leg and Foot", width: 829, height: 1400 },
   { slug: 'leg', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterior', angle: 0, title: "Lower Leg and Foot", width: 857, height: 1400 },
   { slug: 'leg', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anteromedial', angle: 30, title: "Lower Leg and Foot", width: 857, height: 1400 },

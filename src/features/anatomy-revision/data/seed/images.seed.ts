@@ -368,12 +368,14 @@ const ALL_IMAGE_ASSETS: AnatomyImageAsset[] = [
   // the landmark's real dimensions rather than a traced outline. Only views
   // where it is on the near side of the bone are published at all.
   ...LANDMARK_PANELS.map((panel): AnatomyImageAsset => {
-    const id = `landmark-${panel.structureId}-${panel.view}`;
+    // A turntable frame is named by its angle, so lib/rotationFrames.ts turns it with the others.
+    const slug = panel.angle !== undefined ? `a${String(panel.angle).padStart(3, '0')}` : panel.view;
+    const id = panel.angle !== undefined ? `landmark-${panel.structureId}-${slug}-panel` : `landmark-${panel.structureId}-${panel.view}`;
     // Drawn on L4 (landmark-markers.spec.json), so a lumbar picture only.
     const levelled = L4_LANDMARKS.has(panel.structureId) ? { areas: ['lumbar-spine' as const] } : {};
     return {
       id,
-      filePath: `/anatomy/landmarks/${panel.structureId}-${panel.view}.webp`,
+      filePath: `/anatomy/landmarks/${panel.structureId}-${slug}.webp`,
       slideTitle: `${panel.name} — ${panel.view[0].toUpperCase()}${panel.view.slice(1)} View`,
       mode: 'single-structure',
       structureId: panel.structureId,
@@ -403,7 +405,9 @@ const ALL_IMAGE_ASSETS: AnatomyImageAsset[] = [
     // turntable by (lib/questionGenerators/locate.ts). A plate with no angle is
     // a single look — the plantar view, which no amount of turning about the
     // vertical axis will ever reach — and keeps the name it always had.
-    const turn = plate.angle === undefined ? null : String(plate.angle).padStart(3, '0');
+    // A tilted frame adds "uEEE" or "dEEE" (camera above or below), and joins the set.
+    const tilt = plate.elevation ? `${plate.elevation > 0 ? 'u' : 'd'}${String(Math.abs(plate.elevation)).padStart(3, '0')}` : '';
+    const turn = plate.angle === undefined ? null : String(plate.angle).padStart(3, '0') + tilt;
     const id = turn ? `sub-${plate.slug}-a${turn}-plate` : `sub-${plate.slug}-${plate.view}`;
     const file = turn ? `${plate.slug}-a${turn}` : `${plate.slug}-${plate.view}`;
     return {

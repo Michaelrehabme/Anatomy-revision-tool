@@ -1105,6 +1105,14 @@
      ]
     },
     {
+     "id": "axis-c2",
+     "name": "Axis (C2)",
+     "kind": "bone",
+     "objects": [
+      "Axis (C2)"
+     ]
+    },
+    {
      "id": "c7-vertebra",
      "name": "C7 Vertebra",
      "kind": "bone",
