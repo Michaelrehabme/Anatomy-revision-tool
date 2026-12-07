@@ -7,7 +7,7 @@ import { pickItemDistractors, pickNameDistractors, pickTextFieldDistractors } fr
 import { canonicalNerveNames, conflictsWith, separateSites, stripHeadPrefix } from '../oinaValues';
 import { buildIdentifyClue, clueAlsoFits, ligamentCourse, summarizeStructure, type SiteLookup } from '../facts';
 import { alsoAttachesToAll, ligamentPromptLines } from './ligamentClue';
-import { muscleProfileLines } from '../facts';
+import { actionWithoutAttachment, muscleProfileLines } from '../facts';
 import { shuffle, sample, type Rng } from '../rng';
 import { promptImagesFor } from './promptImages';
 import { questionBase } from './questionBase';
@@ -97,10 +97,7 @@ function kindsFor(structure: AnatomyStructure, requested?: PromptKind[]): Prompt
  * the published diagnostic papers are built from it and may not change
  * (diagnosticPapers.ts).
  */
-export function actionWithoutAttachment(text: string): string {
-  const clause = text.search(/;\s+(?:arises from|inserts on)\b/);
-  return clause < 0 ? text : `${text.slice(0, clause).trimEnd()}.`;
-}
+export { actionWithoutAttachment };
 
 function buildChoices(
   correctValue: string,

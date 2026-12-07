@@ -36,6 +36,7 @@ describe('buildReviewQueue', () => {
       [
         naming('deltoid', { dueAt: inDays(10), intervalDays: 10, recentAccuracy: 1 }),
         naming('supraspinatus', { dueAt: inDays(1), intervalDays: 1, recentAccuracy: 0.6 }),
+        // Shaky overall but right last time: its rating decides, not its accuracy (owner, 4 Dec 2026).
         naming('teres-minor', { dueAt: inDays(3), intervalDays: 4, recentAccuracy: 0.6 }),
         // Answered right and rated Medium: four days earned, not weak (owner, 17 Nov 2026).
         naming('infraspinatus', { dueAt: inDays(2), intervalDays: 4, recentAccuracy: 0.9 }),
@@ -45,7 +46,7 @@ describe('buildReviewQueue', () => {
       NOW,
     );
     expect(due).toEqual([]);
-    expect(forward.map((i) => i.structureId)).toEqual(['supraspinatus', 'teres-minor']);
+    expect(forward.map((i) => i.structureId)).toEqual(['supraspinatus']);
   });
 
   it('leaves out structures the account cannot reach', () => {
@@ -64,7 +65,7 @@ describe('spreadReviewItems (New set)', () => {
     ];
     // The deltoid's origin was answered today: the deltoid as a whole is recent.
     const facts = [
-      fact('deltoid', 'origin', { dueAt: inDays(4), intervalDays: 4, lastAttemptAt: NOW.toISOString() }),
+      fact('deltoid', 'origin', { dueAt: inDays(1), intervalDays: 1, lastAttemptAt: NOW.toISOString() }),
       fact('deltoid', 'insertion', { dueAt: ago(8), intervalDays: 1, lastAttemptAt: ago(9) }),
     ];
     const { due, forward } = buildReviewQueue(mastery, facts, ELIGIBLE, NOW);
@@ -99,8 +100,8 @@ describe('soonestDueByStructure', () => {
   it('dates a fact row written before facts were scheduled', () => {
     // No dueAt of its own: factDueAt works one out from the last answer, the
     // same date the queue uses.
-    const soonest = soonestDueByStructure([], [fact('deltoid', 'origin', { lastAttemptAt: inDays(-3) })]);
-    const { due, forward } = buildReviewQueue([], [fact('deltoid', 'origin', { lastAttemptAt: inDays(-3) })], ELIGIBLE, NOW);
+    const soonest = soonestDueByStructure([], [fact('deltoid', 'origin', { lastAttemptAt: inDays(-5) })]);
+    const { due, forward } = buildReviewQueue([], [fact('deltoid', 'origin', { lastAttemptAt: inDays(-5) })], ELIGIBLE, NOW);
     expect(soonest.get('deltoid')).toBe([...due, ...forward][0].dueAt);
   });
 });

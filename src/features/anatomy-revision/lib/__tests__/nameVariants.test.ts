@@ -42,6 +42,18 @@ describe('structureNameVariants', () => {
     }
   });
 
+  it('accepts the interosseous membranes without "of forearm" / "of leg" (student report, 27 Nov 2026)', () => {
+    for (const id of ['interosseous-membrane-of-forearm', 'interosseous-membrane-of-leg']) {
+      const s = ALL_STRUCTURES.find((x) => x.id === id)!;
+      expect(isAnswerMatch('interosseous membrane', structureNameVariants(s.name, s.aliases))).toBe(true);
+    }
+  });
+
+  it('accepts one slip that singular() would have made two: "Spinales" (student report, 5 Dec 2026)', () => {
+    const s = ALL_STRUCTURES.find((x) => x.id === 'spinalis')!;
+    expect(isAnswerMatch('Spinales ', structureNameVariants(s.name, s.aliases))).toBe(true);
+  });
+
   it('does not let one muscle answer for another', () => {
     const brevis = structureNameVariants('Peroneus Brevis', ['Fibularis brevis muscle']);
     expect(isAnswerMatch('fibularis longus', brevis)).toBe(false);
@@ -121,7 +133,7 @@ describe('"of the hand" and "of the foot" are optional too', () => {
     // The sacrum's superior articular process is a vertebra's, on the sacrum:
     // the same structure where the picture has already said which bone.
     const twinned = (ids: string[]) =>
-      new Set(ids.map((id) => id.replace(/-(hand|foot|sacrum)$/, ''))).size === 1;
+      new Set(ids.map((id) => id.replace(/-(hand|foot|sacrum|of-forearm|of-leg)$/, ''))).size === 1;
     const bad = [...byForm.entries()].filter(([, ids]) => ids.length > 1 && !twinned(ids));
     expect(bad.map(([form, ids]) => `${form}: ${ids.join(', ')}`)).toEqual([]);
   });
@@ -137,7 +149,7 @@ describe('"of the hand" and "of the foot" are optional too', () => {
       }
     }
     const twinned = (ids: string[]) =>
-      new Set(ids.map((id) => id.replace(/-(hand|foot|sacrum)$/, ''))).size === 1;
+      new Set(ids.map((id) => id.replace(/-(hand|foot|sacrum|of-forearm|of-leg)$/, ''))).size === 1;
     const bad = [...byWords.entries()].filter(([, ids]) => ids.length > 1 && !twinned(ids));
     expect(bad.map(([form, ids]) => `${form}: ${ids.join(', ')}`)).toEqual([]);
   });

@@ -24,3 +24,12 @@ describe('an action question', () => {
     expect(scalene.choices[scalene.correctIndex]).toBe('Laterally flexes the neck and assists inspiration.');
   });
 });
+
+describe('muscle profile lines (student report, 27 Nov 2026)', () => {
+  it('does not repeat the insertion in the Action(s) line', async () => {
+    const { muscleProfileLines } = await import('../facts');
+    const odm = ALL_STRUCTURES.find((s) => s.id === 'opponens-digiti-minimi-foot')!;
+    const action = muscleProfileLines(odm).find((l) => l.startsWith('Action(s):'));
+    expect(action).toBe('Action(s): Flexes the little toe.');
+  });
+});

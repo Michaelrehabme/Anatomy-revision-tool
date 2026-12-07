@@ -194,6 +194,8 @@ function MobileOinaSelect({
                   submit(confidence);
                 }}
                 label="How did that feel?"
+                correct={score.isFullyCorrect}
+                partialCredit={score.score}
               />
             </div>
           )}
@@ -332,6 +334,8 @@ function MobileOinaTyped({
                   submit(confidence);
                 }}
                 label="How did that feel?"
+                correct={result.allCorrect}
+                partialCredit={result.correctCount / question.slots.length}
               />
             </div>
           )}

@@ -181,13 +181,33 @@ describe('each fact on its own schedule (2 Oct 2026)', () => {
   const DAY = 86_400_000;
   const days = (f: FactMastery) => Math.round((Date.parse(f.dueAt!) - now.getTime()) / DAY);
 
-  it('goes ten days out on an easy right answer and comes back tomorrow on a miss', () => {
-    expect(days(updateFactMasteryAfterAttempt(undefined, { ...INPUT, correct: true, confidence: 'easy', now }))).toBe(10);
+  it('goes ten days out on an easy right answer once typed, and comes back tomorrow on a miss', () => {
+    const hinted = history(true, true, true); // typed with hints: Intermediate
+    expect(days(updateFactMasteryAfterAttempt({ ...hinted, intervalDays: 1 }, { ...INPUT, correct: true, confidence: 'easy', now }))).toBe(10);
     expect(days(updateFactMasteryAfterAttempt(undefined, { ...INPUT, correct: false, confidence: 'easy', now }))).toBe(1);
   });
 
   it('reads an unrated right answer as Medium', () => {
-    expect(days(updateFactMasteryAfterAttempt(undefined, { ...INPUT, correct: true, now }))).toBe(4);
+    expect(days(updateFactMasteryAfterAttempt(undefined, { ...INPUT, correct: true, now }))).toBe(2);
+  });
+
+  it('keeps a fact still answered from options (Novice) close, and the rating still decides the day (owner, 4 Dec 2026)', () => {
+    // Pec minor's nerve: Novice, rated Easy twice, used to sit 26-30 days out.
+    const first = updateFactMasteryAfterAttempt(undefined, { ...INPUT, promptKind: 'nerve', correct: true, confidence: 'easy', now });
+    const second = updateFactMasteryAfterAttempt(first, { ...INPUT, promptKind: 'nerve', correct: true, confidence: 'easy', now });
+    expect(factStage(second)).toBe('select');
+    expect(days(first)).toBe(4);
+    expect(days(second)).toBe(4);
+    const medium = updateFactMasteryAfterAttempt(first, { ...INPUT, promptKind: 'nerve', correct: true, confidence: 'medium', now });
+    const hard = updateFactMasteryAfterAttempt(first, { ...INPUT, promptKind: 'nerve', correct: true, confidence: 'hard', now });
+    expect(days(medium)).toBe(2);
+    expect(days(hard)).toBe(1);
+  });
+
+  it('reads a row scheduled before the level bounds no further out than its level allows', () => {
+    const novice: FactMastery = { ...answer(undefined, true), dueAt: '2026-10-01T00:00:00.000Z', intervalDays: 30 };
+    // Novice: four days at most from its last answer, from local midnight.
+    expect(factDueAt(novice)).toBe(new Date(2026, 8, 7).toISOString());
   });
 
   it('schedules an answer asked below the stage, but does not let it promote', () => {

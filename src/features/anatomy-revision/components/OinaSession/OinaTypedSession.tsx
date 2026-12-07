@@ -156,7 +156,7 @@ export function OinaTypedSession({ question, onAnswer, onNext, examMode }: OinaT
             </div>
             {!rated && (
               <div className="mt-4">
-                <ConfidenceButtons onRate={handleRate} />
+                <ConfidenceButtons onRate={handleRate} correct={result.allCorrect} partialCredit={result.correctCount / question.slots.length} />
               </div>
             )}
           </div>

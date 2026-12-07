@@ -226,7 +226,7 @@ export function MobileIdentifyTypedSession({ question, imagesById, onAnswer, onN
             </button>
           ) : (
             <div className="mt-4.5">
-              <ConfidenceButtons onRate={handleRate} label="How did that feel?" />
+              <ConfidenceButtons onRate={handleRate} label="How did that feel?" correct={submitted?.correct} />
             </div>
           )}
         </BottomSheet>

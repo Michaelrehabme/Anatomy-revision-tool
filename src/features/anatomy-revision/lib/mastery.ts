@@ -1,6 +1,8 @@
 import type { StructureMastery, Confidence } from '../types/attempt';
-import { nextRecentAccuracy, promoteOrDemote, type Rung } from './ladder';
+import { namingLevelOf, nextRecentAccuracy, promoteOrDemote, type Rung } from './ladder';
+import { fitIntervalToLevel, levelMaxDays } from './levelInterval';
 import { dueDateAfter } from './dueDay';
+import { withRecentAnswer } from './recentAnswers';
 
 const DEFAULT_EASE_FACTOR = 2.5;
 const MIN_EASE_FACTOR = 1.3;
@@ -190,8 +192,27 @@ export function updateMasteryAfterAttempt(
     durationEwmaMs,
     firstSeenAt: existing?.firstSeenAt ?? now.toISOString(),
     recentAccuracy: nextRecentAccuracy(existing, params.correct),
+    recentAnswers: withRecentAnswer(existing?.recentAnswers, params.correct, now),
     ...promoteOrDemote(existing, params.correct, params.askedRung),
   };
 
-  return { ...base, ...nextSchedule(existing, params.correct, resolvedConfidence, now) };
+  const schedule = nextSchedule(existing, params.correct, resolvedConfidence, now);
+  // Bounded by the naming level the answer leaves it at (lib/levelInterval.ts).
+  const intervalDays = fitIntervalToLevel(schedule.intervalDays, namingLevelOf(base), params.correct, resolvedConfidence);
+  const dueAt = intervalDays === schedule.intervalDays ? schedule.dueAt : dueDateAfter(now, intervalDays);
+  return { ...base, ...schedule, intervalDays, dueAt };
+}
+
+/**
+ * When a naming row is next due, as the review reads it: its stored date, but
+ * no later than its level allows from its last answer. Rows scheduled before
+ * the level bounds (4 Dec 2026) can sit far out on a level that should bring
+ * them back sooner; this reads them as the new rule would have set them,
+ * without rewriting anything stored.
+ */
+export function namingDueAt(mastery: StructureMastery): string | undefined {
+  if (!mastery.dueAt) return undefined;
+  if (!mastery.lastAttemptAt || mastery.attemptsTotal === 0) return mastery.dueAt;
+  const latest = dueDateAfter(new Date(mastery.lastAttemptAt), levelMaxDays(namingLevelOf(mastery)));
+  return latest < mastery.dueAt ? latest : mastery.dueAt;
 }

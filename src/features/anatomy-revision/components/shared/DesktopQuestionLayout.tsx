@@ -127,7 +127,7 @@ export function RailFeedback({ correct, title, label, aside, children, rated, on
         )}
         {!rated ? (
           <div className="mt-4">
-            <ConfidenceButtons onRate={onRate} />
+            <ConfidenceButtons onRate={onRate} correct={correct} />
           </div>
         ) : (
           <Button onClick={onNext} className="mt-4 min-h-[52px] w-full">

@@ -1,3 +1,4 @@
+import { RatingPreviewContext } from './features/anatomy-revision/components/shared/ratingPreview';
 import { useTrackStep } from './features/feedback/useTrackStep';
 import { trackStep } from './features/feedback/data/telemetry';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
@@ -312,9 +313,8 @@ function App() {
   useOfflineAutoUpdate(entitlement);
   const entitledAreas = entitlement.areas;
 
-  // Seeded from onboarding's choice, and written back whenever the picker
-  // changes it — the areas a student said they are studying are the default
-  // scope of every session, not a per-visit setting.
+  // Seeded from the areas the student is studying (sign-up, or Account →
+  // Study plan). The Custom session picker changes it for that session only.
   const [selectedAreas, setSelectedAreas] = useState<Set<Area>>(() => new Set(getPreferredAreas()));
   const chooseAreas = (next: Set<Area>) => {
     // Clamped to what they may reach. A locked area cannot arrive from a
@@ -323,7 +323,10 @@ function App() {
     // subscriber must not keep a silent filter over the whole body.
     const allowed = new Set([...next].filter((a) => entitledAreas.includes(a)));
     setSelectedAreas(allowed);
-    setPreferredAreas([...allowed]);
+    // For this Custom session only. It used to be saved as the areas the
+    // student is studying too, which quietly narrowed where Today's reviews
+    // find new structures (owner, 29 Nov 2026). That is set in Account now,
+    // and shown on Today.
   };
   const [streak, setStreak] = useState(0);
 
@@ -929,16 +932,20 @@ function App() {
             gated('today',
             session.phase !== 'in-progress' ? (
               <Navigate to="/" replace />
-            ) : isDesktop ? (
-              <StudySession session={session} content={content} onEnd={endSession} onBackToSetup={backToSetup} />
             ) : (
-              <MobileStudySession
-                session={session}
-                content={content}
-                onEnd={endSession}
-                onBackToSetup={backToSetup}
-                onOpenMuscle={openMuscle}
-              />
+              <RatingPreviewContext.Provider value={session.previewDays}>
+                {isDesktop ? (
+                  <StudySession session={session} content={content} onEnd={endSession} onBackToSetup={backToSetup} />
+                ) : (
+                  <MobileStudySession
+                    session={session}
+                    content={content}
+                    onEnd={endSession}
+                    onBackToSetup={backToSetup}
+                    onOpenMuscle={openMuscle}
+                  />
+                )}
+              </RatingPreviewContext.Provider>
             ),
             )
           }
