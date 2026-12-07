@@ -13,8 +13,8 @@
  * Commas, colons and brackets separate words and nothing more: "trochanter,
  * femur" and "trochanter (femur)" are the same three words.
  */
-function normalize(value: string): string {
-  return value
+function normalize(value: string, inSingular = true): string {
+  const words = value
     .toLowerCase()
     .replace(/[,:;()]/g, ' ')
     .trim()
@@ -25,9 +25,8 @@ function normalize(value: string): string {
     .replace(/(?<=[a-z])-(?=[a-z])/g, '')
     .replace(/^(the|a|an)\s+/, '')
     .replace(/ the(?= )/g, '')
-    .split(' ')
-    .map(singular)
-    .join(' ');
+    .split(' ');
+  return (inSingular ? words.map(singular) : words).join(' ');
 }
 
 /**
@@ -131,7 +130,12 @@ export function isAnswerMatch(input: string, accepted: string[], maxDistance = 1
     const key = normalize(candidate);
     if (editDistance(normalizedInput, key) <= maxDistance || twoSlipsInLongWords(normalizedInput, key)) return true;
     const keyInAnyOrder = wordsInAnyOrder(key);
-    return editDistance(inputInAnyOrder, keyInAnyOrder) <= maxDistance || twoSlipsInLongWords(inputInAnyOrder, keyInAnyOrder);
+    if (editDistance(inputInAnyOrder, keyInAnyOrder) <= maxDistance || twoSlipsInLongWords(inputInAnyOrder, keyInAnyOrder)) return true;
+    // One slip judged on the letters as typed, before singular() (student
+    // report, 5 Dec 2026): "spinales" for "spinalis" is one letter, but
+    // singular() made it "spinale", two away. Same tolerance, so no new pair
+    // of names can meet that the forms above didn't already let meet.
+    return editDistance(normalize(input, false), normalize(candidate, false)) <= maxDistance;
   });
 }
 
