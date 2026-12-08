@@ -14,6 +14,7 @@ import {
   DEMO_LANDMARK_KEY,
   DEMO_LANDMARK_PLATE,
   DEMO_MUSCLE,
+  DEMO_NAME_OPTIONS,
   DEMO_NERVE_ANSWER,
   DEMO_NERVE_OPTIONS,
 } from '../components/QuestionLadderDemo';
@@ -65,5 +66,6 @@ describe('the home page question demo', () => {
     expect(DEMO_MUSCLE.action).toBe(raw.actionText);
     expect(DEMO_NERVE_ANSWER).toBe(raw.nerve[0].name);
     expect(DEMO_NERVE_OPTIONS).toContain(DEMO_NERVE_ANSWER);
+    expect(DEMO_NAME_OPTIONS).toContain(DEMO_MUSCLE.name);
   });
 });

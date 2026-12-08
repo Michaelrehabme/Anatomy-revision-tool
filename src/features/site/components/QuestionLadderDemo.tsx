@@ -53,23 +53,14 @@ export const DEMO_HIGHLIGHT = plate(DEMO_MUSCLE.id, DEMO_MUSCLE.angle, 'highligh
 export const DEMO_CONTEXT = plate(DEMO_MUSCLE.id, DEMO_MUSCLE.angle, 'context');
 export const DEMO_HOTSPOT_KEY = `muscle-${DEMO_MUSCLE.id}-a${String(DEMO_MUSCLE.angle).padStart(3, '0')}-context`;
 
-/** The four-panel question. `angle` is each muscle's primary frame, as above. */
-export const PANELS = [
-  { letter: 'A', id: 'infraspinatus', name: 'Infraspinatus', angle: 210 },
-  { letter: 'B', id: 'deltoid', name: 'Deltoid', angle: 270 },
-  { letter: 'C', id: 'subscapularis', name: 'Subscapularis', angle: 0 },
-  { letter: 'D', id: 'supraspinatus', name: 'Supraspinatus', angle: 210 },
-] as const;
-
-export const panelSrc = (panel: (typeof PANELS)[number]) => plate(panel.id, panel.angle, 'highlight');
-
-const PANEL_ANSWER = 'B';
+/** The multiple choice rung: the card picture, and the name against three neighbours. */
+export const DEMO_NAME_OPTIONS = ['Supraspinatus', 'Deltoid', 'Teres major', 'Infraspinatus'] as const;
 
 type StepKey = 'learn' | 'recognise' | 'hinted' | 'bare' | 'locate' | 'landmark' | 'oina';
 
 const STEPS: { key: StepKey; title: string; level: string; ladder: boolean; blurb: string }[] = [
   { key: 'learn', title: 'Learn it', level: 'Beginner', ladder: true, blurb: 'The first time you meet a structure, you are shown it: where it is, what it does, what supplies it.' },
-  { key: 'recognise', title: 'Pick it out', level: 'Novice', ladder: true, blurb: 'Then you pick it from four real renders, or from four names.' },
+  { key: 'recognise', title: 'Choose the name', level: 'Novice', ladder: true, blurb: 'Then it is shown in blue and you choose its name from four.' },
   { key: 'hinted', title: 'Name it, with a hint', level: 'Intermediate', ladder: true, blurb: 'Once you know it, you type its name, with the first letter and the length to help.' },
   { key: 'bare', title: 'Name it from memory', level: 'Advanced, then Master', ladder: true, blurb: 'No hints. Get it right again and again and it counts as mastered.' },
   { key: 'locate', title: 'Tap the muscle', level: 'Every level', ladder: false, blurb: 'Find it on a picture with everything else still in place, the way you would find it on a person.' },
@@ -138,45 +129,72 @@ function LearnStep() {
   );
 }
 
-function RecogniseStep() {
+function ChoiceStep({ eyebrowText, prompt, options, answer, wrongLine, rightLine }: {
+  eyebrowText: string;
+  prompt: string;
+  options: readonly string[];
+  answer: string;
+  rightLine: string;
+  wrongLine: string;
+}) {
   const [picked, setPicked] = useState<string | null>(null);
-  const correct = picked === PANEL_ANSWER;
   return (
-    <div>
-      <p style={{ font: '500 18px/1.35 var(--font-display)', color: 'var(--ink)', margin: 0 }}>Which panel shows deltoid?</p>
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {PANELS.map((panel) => {
-          const isAnswer = panel.letter === PANEL_ANSWER;
-          const isPicked = picked === panel.letter;
-          const outline = !picked ? '1px solid var(--line)' : isAnswer ? '2.5px solid var(--acc)' : isPicked ? '2.5px solid var(--acc2)' : '1px solid var(--line)';
-          return (
-            <button
-              key={panel.letter}
-              type="button"
-              onClick={() => setPicked(panel.letter)}
-              aria-label={`Panel ${panel.letter}`}
-              style={{ position: 'relative', background: 'var(--pg)', border: outline, padding: 8, cursor: picked ? 'default' : 'pointer', opacity: picked && !isAnswer && !isPicked ? 0.5 : 1 }}
-            >
-              <img src={panelSrc(panel)} alt="" loading="lazy" style={{ width: '100%', display: 'block' }} />
-              <span style={{ position: 'absolute', top: 6, left: 6, font: '500 11px/1 var(--font-mono)', color: 'var(--ink3)' }}>{panel.letter}</span>
-              {picked && (isAnswer || isPicked) && (
-                <span className="mt-1 block" style={{ font: '500 11px/1.3 var(--font-mono)', color: isAnswer ? 'var(--accd)' : 'var(--acc2d)' }}>
-                  {panel.name}
-                </span>
-              )}
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <PlateFrame src={DEMO_HIGHLIGHT} />
+      <div>
+        <div style={eyebrow}>{eyebrowText}</div>
+        <p className="mt-2" style={{ font: '500 18px/1.35 var(--font-display)', color: 'var(--ink)', margin: '8px 0 0' }}>
+          {prompt}
+        </p>
+        <div className="mt-4 grid gap-2">
+          {options.map((option) => {
+            const isAnswer = option === answer;
+            const isPicked = option === picked;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setPicked(option)}
+                className="text-left"
+                style={{
+                  font: '400 15px/1.3 var(--font-ui)',
+                  padding: '12px 14px',
+                  borderRadius: 3,
+                  background: 'var(--pg)',
+                  color: 'var(--ink)',
+                  border: !picked ? '1.2px solid var(--line-strong)' : isAnswer ? '2px solid var(--acc)' : isPicked ? '2px solid var(--acc2)' : '1.2px solid var(--line)',
+                  opacity: picked && !isAnswer && !isPicked ? 0.55 : 1,
+                  cursor: picked ? 'default' : 'pointer',
+                }}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+        {picked && (
+          <>
+            <Feedback ok={picked === answer}>{picked === answer ? rightLine : wrongLine}</Feedback>
+            <button type="button" onClick={() => setPicked(null)} className="mt-2" style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}>
+              Try again
             </button>
-          );
-        })}
+          </>
+        )}
       </div>
-      {picked && (
-        <>
-          <Feedback ok={correct}>{correct ? 'Correct.' : 'Not quite: B is deltoid.'}</Feedback>
-          <button type="button" onClick={() => setPicked(null)} className="mt-2" style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}>
-            Try again
-          </button>
-        </>
-      )}
     </div>
+  );
+}
+
+function RecogniseStep() {
+  return (
+    <ChoiceStep
+      eyebrowText="Multiple choice"
+      prompt="Which structure is shown?"
+      options={DEMO_NAME_OPTIONS}
+      answer={DEMO_MUSCLE.name}
+      rightLine="Correct."
+      wrongLine={`Not quite: it’s ${DEMO_MUSCLE.name}.`}
+    />
   );
 }
 
@@ -297,53 +315,15 @@ function LocateStep({
 }
 
 function OinaStep() {
-  const [picked, setPicked] = useState<string | null>(null);
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <PlateFrame src={DEMO_HIGHLIGHT} />
-      <div>
-        <div style={eyebrow}>Nerve supply</div>
-        <p className="mt-2" style={{ font: '500 18px/1.35 var(--font-display)', color: 'var(--ink)', margin: '8px 0 0' }}>
-          Which nerve supplies deltoid?
-        </p>
-        <div className="mt-4 grid gap-2">
-          {DEMO_NERVE_OPTIONS.map((option) => {
-            const isAnswer = option === DEMO_NERVE_ANSWER;
-            const isPicked = option === picked;
-            return (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setPicked(option)}
-                className="text-left"
-                style={{
-                  font: '400 15px/1.3 var(--font-ui)',
-                  padding: '12px 14px',
-                  borderRadius: 3,
-                  background: 'var(--pg)',
-                  color: 'var(--ink)',
-                  border: !picked ? '1.2px solid var(--line-strong)' : isAnswer ? '2px solid var(--acc)' : isPicked ? '2px solid var(--acc2)' : '1.2px solid var(--line)',
-                  opacity: picked && !isAnswer && !isPicked ? 0.55 : 1,
-                  cursor: picked ? 'default' : 'pointer',
-                }}
-              >
-                {option}
-              </button>
-            );
-          })}
-        </div>
-        {picked && (
-          <>
-            <Feedback ok={picked === DEMO_NERVE_ANSWER}>
-              {picked === DEMO_NERVE_ANSWER ? `Correct: ${DEMO_MUSCLE.nerve}.` : `Not quite: it’s the ${DEMO_MUSCLE.nerve}.`}
-            </Feedback>
-            <button type="button" onClick={() => setPicked(null)} className="mt-2" style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}>
-              Try again
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+    <ChoiceStep
+      eyebrowText="Nerve supply"
+      prompt="Which nerve supplies deltoid?"
+      options={DEMO_NERVE_OPTIONS}
+      answer={DEMO_NERVE_ANSWER}
+      rightLine={`Correct: ${DEMO_MUSCLE.nerve}.`}
+      wrongLine={`Not quite: it’s the ${DEMO_MUSCLE.nerve}.`}
+    />
   );
 }
 
