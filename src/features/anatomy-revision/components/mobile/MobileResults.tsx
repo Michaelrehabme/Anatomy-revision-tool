@@ -26,6 +26,8 @@ interface MobileResultsProps {
   assignment?: RevisionSetupParams['assignment'];
   onDone: () => void;
   onRetry: () => void;
+  /** Shown for a Custom session: back to its setup screen, choices kept. */
+  onNewCustomSession?: () => void;
   /** The tab bar — the session is over, so leaving by a tab is leaving the results (App.tsx mobileNavigate resets it). */
   onNavigateTab: (tab: MobileTab) => void;
 }
@@ -47,7 +49,7 @@ function resultsLine(summary: RevisionSessionSummary, structuresById: Map<string
 }
 
 /** Screen 09 (mobile). Score, then "back in the queue" — no by-region chart (not in the mobile spec). */
-export function MobileResults({ summary, answers, levelChanges = [], structuresById, gamification, sessionMode, assignment, onDone, onRetry, onNavigateTab }: MobileResultsProps) {
+export function MobileResults({ summary, answers, levelChanges = [], structuresById, gamification, sessionMode, assignment, onDone, onRetry, onNewCustomSession, onNavigateTab }: MobileResultsProps) {
   const isExam = sessionMode === 'assessment';
   const progress = gamification ? levelProgress(gamification.xpTotal) : null;
   const queueRows = summary.missedStructureIds.map((id) => {
@@ -144,6 +146,16 @@ export function MobileResults({ summary, answers, levelChanges = [], structuresB
         >
           Another {summary.totalQuestions}
         </button>
+        {onNewCustomSession && (
+          <button
+            type="button"
+            onClick={onNewCustomSession}
+            className="mt-2.5 w-full rounded-[3px]"
+            style={{ minHeight: 50, background: 'none', border: '1.3px solid var(--line)', color: 'var(--ink)', font: '500 15.5px/1 var(--font-ui)' }}
+          >
+            New custom session
+          </button>
+        )}
       </div>
     </MobileShell>
   );

@@ -26,6 +26,7 @@ import type { UseEntitlement } from '../../hooks/useEntitlement';
 import { AppShell } from '../shell/AppShell';
 import { NavSidebar, type NavSection } from '../shell/NavSidebar';
 import { endOfLocalToday } from '../../lib/dueDay';
+import { clearCustomSetup, getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
 
 const QUESTION_TYPE_OPTIONS = QUESTION_FORMATS;
 const ALL_QUESTION_TYPES = QUESTION_FORMATS.map((o) => o.value);
@@ -84,27 +85,60 @@ const SESSION_TYPE_OPTIONS: { value: 'practice' | 'adaptive' | 'assessment'; lab
 const TIMER_OPTIONS = [0, 10, 20, 30];
 
 export function RevisionSetup({ access, content, repository, userId, areas, onStart, onBack, onNavigate }: RevisionSetupProps) {
-  const [types, setTypes] = useState<QuestionType[]>(['mcq']);
+  // Opens on the last Custom session's choices (lib/customSetup.ts), read
+  // once: the screen owns them from here until the next Begin.
+  const [saved] = useState(() => getCustomSetup(userId));
+  const [types, setTypes] = useState<QuestionType[]>(() => saved?.types ?? ['mcq']);
   // Empty means every category, as on the area picker.
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [mode, setMode] = useState<'practice' | 'assessment' | 'adaptive'>('practice');
-  const [count, setCount] = useState(20);
-  const [customLength, setCustomLength] = useState('');
-  const [customActive, setCustomActive] = useState(false);
+  const [categories, setCategories] = useState<Category[]>(() => saved?.categories ?? []);
+  const [mode, setMode] = useState<'practice' | 'assessment' | 'adaptive'>(() => saved?.mode ?? 'practice');
+  const [count, setCount] = useState(() => saved?.count ?? 20);
+  const [customLength, setCustomLength] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customLength : ''));
+  const [customActive, setCustomActive] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customActive : false));
   // OINA sessions used to be length-less: every fact of every muscle in scope,
   // with the length picker replaced by a note saying so. That made OINA
   // un-mixable — pairing it with MCQs meant accepting however many hundred
   // cards the scope happened to hold — so the picker is back and the whole
   // sweep is one more option on it.
-  const [allCards, setAllCards] = useState(false);
-  const [useSrs, setUseSrs] = useState(true);
-  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>([...ASKED_FACT_KINDS]);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [allCards, setAllCards] = useState(() => saved?.allCards ?? false);
+  const [useSrs, setUseSrs] = useState(() => saved?.useSrs ?? true);
+  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>(() => saved?.oinaFacts ?? [...ASKED_FACT_KINDS]);
+  const [groups, setGroups] = useState<string[]>(() => saved?.groups ?? []);
   // Sticky across sessions — how many repeats help is a property of the
   // student, not of one session (see lib/preferences.ts).
   const [learnCards, setLearnCards] = useState(getLearnCardAttempts);
   const [timerMinutes, setTimerMinutes] = useState(0);
   const [starting, setStarting] = useState(false);
+
+  // "Reset choices" puts every option on this screen back to how a first
+  // visit shows it and forgets the saved setup, so a reload does not bring
+  // it back. The areas belong to the step before and stay as picked; how
+  // many learn cards to show is a study preference, set in Account.
+  const isDefaultSetup =
+    types.length === 1 && types.includes('mcq') &&
+    categories.length === 0 &&
+    mode === 'practice' &&
+    count === 20 &&
+    !customActive &&
+    !allCards &&
+    useSrs &&
+    oinaFacts.length === ASKED_FACT_KINDS.length &&
+    groups.length === 0 &&
+    timerMinutes === 0;
+  const resetChoices = () => {
+    setTypes(['mcq']);
+    setCategories([]);
+    setMode('practice');
+    setCount(20);
+    setCustomLength('');
+    setCustomActive(false);
+    setAllCards(false);
+    setUseSrs(true);
+    setOinaFacts([...ASKED_FACT_KINDS]);
+    setGroups([]);
+    setTimerMinutes(0);
+    clearCustomSetup(userId);
+  };
 
   const chooseLearnCards = (value: number) => {
     setLearnCards(value);
@@ -218,7 +252,9 @@ export function RevisionSetup({ access, content, repository, userId, areas, onSt
       categories: categories.length ? categories : undefined,
       mode,
       timerMinutes: mode === 'assessment' && timerMinutes > 0 ? timerMinutes : undefined,
+      custom: true,
     };
+    saveCustomSetup(userId, { areas: areasArray, types, categories, mode, count, allCards, useSrs, oinaFacts, groups, timerMinutes });
     const questions = generateRevisionSet(content.structures, content.images, {
       types,
       areas: areasArray,
@@ -259,9 +295,21 @@ export function RevisionSetup({ access, content, repository, userId, areas, onSt
       }
     >
       <div className="flex flex-col px-16 pt-16 pb-14">
-        <button type="button" onClick={onBack} className="mb-3 text-left text-[15px]" style={{ color: 'var(--ink3)' }}>
-          &larr; Areas
-        </button>
+        <div className="mb-3 flex items-center justify-between">
+          <button type="button" onClick={onBack} className="text-left text-[15px]" style={{ color: 'var(--ink3)' }}>
+            &larr; Areas
+          </button>
+          {!isDefaultSetup && (
+            <button
+              type="button"
+              onClick={resetChoices}
+              className="border-0 bg-transparent p-0 underline underline-offset-4"
+              style={{ fontSize: 15, color: 'var(--ink3)' }}
+            >
+              Reset choices
+            </button>
+          )}
+        </div>
         <h2
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 52, lineHeight: 1.02, letterSpacing: '-.026em', margin: '0 0 10px' }}
         >

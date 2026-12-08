@@ -26,6 +26,8 @@ interface RevisionResultsProps {
   assignment?: RevisionSetupParams['assignment'];
   onRetryIncorrect: () => void;
   onRestart: () => void;
+  /** Shown for a Custom session: back to its setup screen, choices kept. */
+  onNewCustomSession?: () => void;
   onOpenMuscle: (structureId: string) => void;
   onNavigate: (section: NavSection) => void;
 }
@@ -48,6 +50,7 @@ export function RevisionResults({
   assignment,
   onRetryIncorrect,
   onRestart,
+  onNewCustomSession,
   onOpenMuscle,
   onNavigate,
 }: RevisionResultsProps) {
@@ -131,6 +134,15 @@ export function RevisionResults({
             {!isExam && missedStructures.length > 0 && (
               <Button onClick={onRetryIncorrect} className="min-h-[56px] w-full">
                 Retry the {missedStructures.length} missed
+              </Button>
+            )}
+            {onNewCustomSession && (
+              <Button
+                variant={!isExam && missedStructures.length > 0 ? 'secondary' : 'primary'}
+                onClick={onNewCustomSession}
+                className="min-h-[52px] w-full"
+              >
+                New custom session
               </Button>
             )}
             <Button variant="secondary" onClick={onRestart} className="min-h-[52px] w-full">

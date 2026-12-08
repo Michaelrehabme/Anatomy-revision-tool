@@ -86,6 +86,11 @@ export interface RevisionSetupParams {
    * keeps the student's share of new structures and what is due.
    */
   daily?: { style: 'continue' | 'fresh'; only: Area | null };
+  /**
+   * Set by the Custom session setup screen. The results screen then offers
+   * "New custom session", back to that screen with the same choices.
+   */
+  custom?: boolean;
 }
 
 /**

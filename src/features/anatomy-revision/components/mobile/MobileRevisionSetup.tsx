@@ -23,6 +23,7 @@ import { Tour } from '../shared/Tour';
 import type { MobileTab } from './MobileTabBar';
 import { QUESTION_FORMATS } from '../../lib/questionFormats';
 import { endOfLocalToday } from '../../lib/dueDay';
+import { clearCustomSetup, getCustomSetup, lengthPickerState, saveCustomSetup } from '../../lib/customSetup';
 
 /**
  * The phone reads the same Title-case names as the desktop and the session
@@ -89,22 +90,55 @@ function chipStyle(selected: boolean) {
  * without it.
  */
 export function MobileRevisionSetup({ access, content, repository, userId, areas, onStart, onBack, onNavigateTab }: MobileRevisionSetupProps) {
-  const [types, setTypes] = useState<QuestionType[]>(['mcq', 'identify-typed']);
+  // Opens on the last Custom session's choices (lib/customSetup.ts), read
+  // once: the screen owns them from here until the next Begin.
+  const [saved] = useState(() => getCustomSetup(userId));
+  const [types, setTypes] = useState<QuestionType[]>(() => saved?.types ?? ['mcq', 'identify-typed']);
   // Empty means every category, as on the area picker.
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [count, setCount] = useState(15);
-  const [customLength, setCustomLength] = useState('');
-  const [customActive, setCustomActive] = useState(false);
+  const [categories, setCategories] = useState<Category[]>(() => saved?.categories ?? []);
+  const [count, setCount] = useState(() => saved?.count ?? 15);
+  const [customLength, setCustomLength] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customLength : ''));
+  const [customActive, setCustomActive] = useState(() => (saved ? lengthPickerState(saved.count, LENGTHS).customActive : false));
   // See RevisionSetup: OINA has a length again, and the whole sweep is one
   // more option on the picker rather than a replacement for it.
-  const [allCards, setAllCards] = useState(false);
-  const [useSrs, setUseSrs] = useState(true);
-  const [mode, setMode] = useState<'practice' | 'adaptive' | 'assessment'>('practice');
-  const [timerMinutes, setTimerMinutes] = useState(0);
+  const [allCards, setAllCards] = useState(() => saved?.allCards ?? false);
+  const [useSrs, setUseSrs] = useState(() => saved?.useSrs ?? true);
+  const [mode, setMode] = useState<'practice' | 'adaptive' | 'assessment'>(() => saved?.mode ?? 'practice');
+  const [timerMinutes, setTimerMinutes] = useState(() => saved?.timerMinutes ?? 0);
   const [starting, setStarting] = useState(false);
-  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>([...ASKED_FACT_KINDS]);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [oinaFacts, setOinaFacts] = useState<OinaPromptKind[]>(() => saved?.oinaFacts ?? [...ASKED_FACT_KINDS]);
+  const [groups, setGroups] = useState<string[]>(() => saved?.groups ?? []);
   const [learnCards, setLearnCards] = useState(getLearnCardAttempts);
+
+  // "Reset choices" puts every option on this screen back to how a first
+  // visit shows it and forgets the saved setup, so a reload does not bring
+  // it back. The areas belong to the step before and stay as picked; how
+  // many learn cards to show is a study preference, set in Account.
+  const isDefaultSetup =
+    types.length === 2 && types.includes('mcq') && types.includes('identify-typed') &&
+    categories.length === 0 &&
+    mode === 'practice' &&
+    count === 15 &&
+    !customActive &&
+    !allCards &&
+    useSrs &&
+    oinaFacts.length === ASKED_FACT_KINDS.length &&
+    groups.length === 0 &&
+    timerMinutes === 0;
+  const resetChoices = () => {
+    setTypes(['mcq', 'identify-typed']);
+    setCategories([]);
+    setMode('practice');
+    setCount(15);
+    setCustomLength('');
+    setCustomActive(false);
+    setAllCards(false);
+    setUseSrs(true);
+    setOinaFacts([...ASKED_FACT_KINDS]);
+    setGroups([]);
+    setTimerMinutes(0);
+    clearCustomSetup(userId);
+  };
 
   const chooseLearnCards = (value: number) => {
     setLearnCards(value);
@@ -196,7 +230,9 @@ export function MobileRevisionSetup({ access, content, repository, userId, areas
       categories: categories.length ? categories : undefined,
       mode,
       timerMinutes: mode === 'assessment' && timerMinutes > 0 ? timerMinutes : undefined,
+      custom: true,
     };
+    saveCustomSetup(userId, { areas: areasArray, types, categories, mode, count, allCards, useSrs, oinaFacts, groups, timerMinutes });
     const questions = generateRevisionSet(content.structures, content.images, {
       types,
       areas: areasArray,
@@ -224,9 +260,21 @@ export function MobileRevisionSetup({ access, content, repository, userId, areas
   return (
     <MobileShell tabs={{ active: 'today', onNavigate: onNavigateTab }}>
       <div className="px-6.5 pt-4 pb-7.5">
-        <button type="button" onClick={onBack} className="border-0 bg-transparent p-0 pb-2.5" style={{ fontSize: 14.5, color: 'var(--ink3)' }}>
-          &larr; Areas
-        </button>
+        <div className="pb-2.5 flex items-center justify-between">
+          <button type="button" onClick={onBack} className="border-0 bg-transparent p-0" style={{ fontSize: 14.5, color: 'var(--ink3)' }}>
+            &larr; Areas
+          </button>
+          {!isDefaultSetup && (
+            <button
+              type="button"
+              onClick={resetChoices}
+              className="border-0 bg-transparent p-0 underline underline-offset-4"
+              style={{ fontSize: 14.5, color: 'var(--ink3)' }}
+            >
+              Reset choices
+            </button>
+          )}
+        </div>
         <h2
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 33, lineHeight: 1.05, letterSpacing: '-.02em', margin: '2px 0 4px' }}
         >
