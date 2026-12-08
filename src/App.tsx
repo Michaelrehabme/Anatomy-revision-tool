@@ -1,3 +1,4 @@
+import { RatingPreviewContext } from './features/anatomy-revision/components/shared/ratingPreview';
 import { useTrackStep } from './features/feedback/useTrackStep';
 import { trackStep } from './features/feedback/data/telemetry';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
@@ -942,16 +943,20 @@ function App() {
             gated('today',
             session.phase !== 'in-progress' ? (
               <Navigate to="/" replace />
-            ) : isDesktop ? (
-              <StudySession session={session} content={content} onEnd={endSession} onBackToSetup={backToSetup} />
             ) : (
-              <MobileStudySession
-                session={session}
-                content={content}
-                onEnd={endSession}
-                onBackToSetup={backToSetup}
-                onOpenMuscle={openMuscle}
-              />
+              <RatingPreviewContext.Provider value={session.previewDays}>
+                {isDesktop ? (
+                  <StudySession session={session} content={content} onEnd={endSession} onBackToSetup={backToSetup} />
+                ) : (
+                  <MobileStudySession
+                    session={session}
+                    content={content}
+                    onEnd={endSession}
+                    onBackToSetup={backToSetup}
+                    onOpenMuscle={openMuscle}
+                  />
+                )}
+              </RatingPreviewContext.Provider>
             ),
             )
           }

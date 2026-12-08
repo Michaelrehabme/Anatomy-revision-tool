@@ -480,7 +480,11 @@ describe('a locate question answered in words', () => {
     expect(a.dueAt).toBeDefined();
     // Everything but the timestamps, which differ by the milliseconds between the two runs.
     const comparable = (row: typeof a) =>
-      Object.fromEntries(Object.entries(row).filter(([, v]) => !(typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v))));
+      Object.fromEntries(
+        Object.entries({ ...row, recentAnswers: row.recentAnswers?.map((r) => r.correct) }).filter(
+          ([, v]) => !(typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)),
+        ),
+      );
     expect(comparable(a)).toEqual(comparable(b));
     expect(a.intervalDays).toBe(b.intervalDays);
     expect(a.rung).toBe(b.rung);

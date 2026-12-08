@@ -20,6 +20,8 @@ export interface SubRegionPlate {
    * apart and what builds the image id the app groups frames by.
    */
   angle?: number;
+  /** On a tilted frame only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   title: string;
   width: number;
   height: number;
@@ -38,18 +40,18 @@ export const SUBREGION_PLATES: SubRegionPlate[] = [
   { slug: 'neck', region: 'back-core', subregion: 'neck', view: 'lateral', angle: 270, title: "Back and Core", width: 1400, height: 1400 },
   { slug: 'neck', region: 'back-core', subregion: 'neck', view: 'anterolateral', angle: 300, title: "Back and Core", width: 1400, height: 1400 },
   { slug: 'neck', region: 'back-core', subregion: 'neck', view: 'anterolateral', angle: 330, title: "Back and Core", width: 1400, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterior', angle: 0, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 30, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 60, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'lateral', angle: 90, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 120, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 150, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterior', angle: 180, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 210, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 240, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'lateral', angle: 270, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 300, title: "Back and Core", width: 560, height: 1400 },
-  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 330, title: "Back and Core", width: 560, height: 1400 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterior', angle: 0, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 30, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 60, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'lateral', angle: 90, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 120, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 150, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterior', angle: 180, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 210, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'posterolateral', angle: 240, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'lateral', angle: 270, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 300, title: "Back and Core", width: 1120, height: 2800 },
+  { slug: 'spine', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 330, title: "Back and Core", width: 1120, height: 2800 },
   { slug: 'cervical', region: 'back-core', subregion: 'spine', view: 'anterior', angle: 0, title: "Back and Core", width: 744, height: 1400 },
   { slug: 'cervical', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 30, title: "Back and Core", width: 744, height: 1400 },
   { slug: 'cervical', region: 'back-core', subregion: 'spine', view: 'anterolateral', angle: 60, title: "Back and Core", width: 744, height: 1400 },
@@ -184,6 +186,8 @@ export const SUBREGION_PLATES: SubRegionPlate[] = [
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'lateral', angle: 270, title: "Lower Leg and Foot", width: 1400, height: 560 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 300, title: "Lower Leg and Foot", width: 1400, height: 560 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 330, title: "Lower Leg and Foot", width: 1400, height: 560 },
+  { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'plantar', angle: 0, elevation: -90, title: "Lower Leg and Foot", width: 796, height: 1400 },
+  { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'dorsal', angle: 0, elevation: 90, title: "Lower Leg and Foot", width: 796, height: 1400 },
   { slug: 'forefoot', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'plantar', title: "Lower Leg and Foot", width: 829, height: 1400 },
   { slug: 'leg', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterior', angle: 0, title: "Lower Leg and Foot", width: 857, height: 1400 },
   { slug: 'leg', region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anteromedial', angle: 30, title: "Lower Leg and Foot", width: 857, height: 1400 },

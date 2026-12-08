@@ -337,6 +337,21 @@ const NUDGE: Record<string, [number, number]> = Object.fromEntries(
 const trimmedViews: string[] = [];
 
 const rendered = readdirSync(masksRoot).filter((d) => existsSync(join(masksRoot, d, 'meta.json')));
+/**
+ * TURNTABLES FOR THE ONE-PICTURE LANDMARKS (owner, 4 Dec 2026). A landmark asked
+ * on a single named view cannot be turned, so ten were rendered every 30 degrees
+ * instead. `--turntable FILE` names, per landmark, the angles that keep it (the
+ * owner's review dropped the ones where it is hidden or not clearly seen). Each is
+ * published as landmark-<id>-aNNN-panel, which lib/rotationFrames.ts groups into
+ * one picture the student turns.
+ */
+const TURNTABLE: Record<string, number[]> = args.turntable ? JSON.parse(readFileSync(join(ROOT, args.turntable), 'utf8')) : {};
+/** The side a limb landmark is seen from at this angle; its anchor is on the RIGHT copy (see VIEW_NAMES). */
+const viewOfAngle = (a: number): string =>
+  ['anterior', 'anterolateral', 'anterolateral', 'lateral', 'posterolateral', 'posterolateral',
+   'posterior', 'posteromedial', 'posteromedial', 'medial', 'anteromedial', 'anteromedial'][Math.round(a / 30) % 12];
+const ANGLE_VIEW = /^a(\d{3})$/;
+
 const coverage = rendered.length / Math.max(1, spec.landmarks.length);
 if (coverage < 0.5 && args.partial !== 'true') {
   console.error(
@@ -348,7 +363,7 @@ if (coverage < 0.5 && args.partial !== 'true') {
 
 mkdirSync(OUT_DIR, { recursive: true });
 
-interface Row { structureId: string; name: string; region: string; subregion: string; view: string; width: number; height: number }
+interface Row { structureId: string; name: string; region: string; subregion: string; view: string; angle?: number; width: number; height: number }
 const rows: Row[] = [];
 const hotspots: Record<string, unknown[]> = {};
 const skipped: string[] = [];
@@ -380,8 +395,13 @@ for (const id of readdirSync(masksRoot).sort()) {
   const frameSize =
     meta.frameSize ?? Math.max(Math.min(Math.max(radius * 25, parentSize * 0.35), parentSize * 0.9), 0.05);
 
-  for (const [viewDir, view] of Object.entries(VIEW_NAMES)) {
+  const viewEntries: [string, string][] = TURNTABLE[id]
+    ? TURNTABLE[id].map((a) => [`view-${String(a / 15).padStart(2, '0')}`, `a${String(a).padStart(3, '0')}`])
+    : Object.entries(VIEW_NAMES);
+  for (const [viewDir, view] of viewEntries) {
     const v = meta.views?.[viewDir];
+    const turned = ANGLE_VIEW.exec(view);
+    const rowView = turned ? { view: viewOfAngle(Number(turned[1])), angle: Number(turned[1]) } : { view };
     // A TRACED REGION IGNORES THE RAY-CAST VISIBILITY FLAG. Its mask is
     // rendered with the whole skeleton in the scene, so a region behind a bone
     // simply does not appear — which is a better judge than a tolerance, and
@@ -392,7 +412,7 @@ for (const id of readdirSync(masksRoot).sort()) {
 
     const src = join(masksRoot, id, `${viewDir}.png`);
     if (!existsSync(src)) continue;
-    const imageId = `landmark-${id}-${view}`;
+    const imageId = turned ? `landmark-${id}-${view}-panel` : `landmark-${id}-${view}`;
     const trim = TRIM.has(imageId);
     // The owner's measured correction to where a point sits, applied before
     // anything is drawn from it.
@@ -692,7 +712,7 @@ for (const id of readdirSync(masksRoot).sort()) {
           trimmedViews.push(`${id} ${view}: capsule clipped to the bone`);
         }
       }
-      hotspots[`landmark-${id}-${view}`] = [
+      hotspots[imageId] = [
         {
           structureId: id,
           polygons: parts,
@@ -707,7 +727,7 @@ for (const id of readdirSync(masksRoot).sort()) {
       capsuleViews++;
       rows.push({
         structureId: id, name: entry.name, region: entry.region, subregion: entry.subregion,
-        view, width: info.width, height: info.height,
+        ...rowView, width: info.width, height: info.height,
       });
       continue;
     }
@@ -769,7 +789,7 @@ for (const id of readdirSync(masksRoot).sort()) {
         ];
     rows.push({
       structureId: id, name: entry.name, region: entry.region, subregion: entry.subregion,
-      view, width: info.width, height: info.height,
+      ...rowView, width: info.width, height: info.height,
     });
   }
 }
@@ -805,7 +825,7 @@ const body = rows
     (r) =>
       `  { structureId: '${r.structureId}', name: ${JSON.stringify(r.name)}, ` +
       `region: '${r.region}', subregion: '${r.subregion}', ` +
-      `view: '${r.view}', width: ${r.width}, height: ${r.height} },`,
+      `view: '${r.view}', ${r.angle !== undefined ? `angle: ${r.angle}, ` : ''}width: ${r.width}, height: ${r.height} },`,
   )
   .join('\n');
 
@@ -827,6 +847,8 @@ export interface LandmarkPanel {
   region: Region;
   subregion: SubRegion;
   view: ViewType;
+  /** On a turntable frame only: degrees around the vertical axis (image id landmark-<id>-aNNN-panel). */
+  angle?: number;
   width: number;
   height: number;
 }

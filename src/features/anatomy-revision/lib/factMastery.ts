@@ -5,6 +5,9 @@ import { nextSchedule, scheduleConfidence } from './mastery';
 import type { BloodSupply } from '../types/structure';
 import type { StructureIndexEntry } from '../types/structureIndex';
 import { dueDateAfter } from './dueDay';
+import { withRecentAnswer } from './recentAnswers';
+import type { MasteryLevel } from './masteryLevel';
+import { fitIntervalToLevel, levelMaxDays } from './levelInterval';
 
 /**
  * All OINA escalation tuning in one place, matching the convention
@@ -160,9 +163,26 @@ const LEGACY_FACT_INTERVAL_DAYS: Record<FactStage, number> = { select: 1, 'typed
  * by the stage they reached.
  */
 export function factDueAt(fact: FactMastery): string {
-  if (fact.dueAt) return fact.dueAt;
-  const days = LEGACY_FACT_INTERVAL_DAYS[factStage(fact)];
-  return dueDateAfter(new Date(fact.lastAttemptAt), days);
+  const stored = fact.dueAt ?? dueDateAfter(new Date(fact.lastAttemptAt), LEGACY_FACT_INTERVAL_DAYS[factStage(fact)]);
+  // No later than the fact's level allows from its last answer
+  // (lib/levelInterval.ts): rows scheduled before the bounds (4 Dec 2026) are
+  // read as the new rule would have set them, nothing stored is rewritten.
+  const latest = dueDateAfter(new Date(fact.lastAttemptAt), levelMaxDays(factLevelOf(fact.promptKind, factStage(fact), fact.streak)));
+  return latest < stored ? latest : stored;
+}
+
+/**
+ * The level a fact reads as, from its stage and run of right answers (lib/masteryLevel.ts
+ * factLevel). The OINA kinds climb select → typed with hints → typed without,
+ * Master on three right without hints; a multiple-choice-only kind ("how rich")
+ * reads its run alone, three being Master.
+ */
+export function factLevelOf(kind: FactKind, stage: FactStage, streak: number, config = FACT_MASTERY_CONFIG): MasteryLevel {
+  const n = config.promotionStreak;
+  if (!isStagedFactKind(kind)) return streak >= n ? 'master' : (['novice', 'intermediate', 'advanced'] as const)[Math.max(0, streak)];
+  if (stage === 'select') return 'novice';
+  if (stage === 'typed-hinted') return 'intermediate';
+  return streak >= n ? 'master' : 'advanced';
 }
 
 /** The interval a fact is on, legacy rows included. */
@@ -220,7 +240,16 @@ export function updateFactMasteryAfterAttempt(
   // A legacy row's schedule is read the way factDueAt reads it, so its first
   // new answer grows from the interval it was already treated as being on.
   const previous = existing ? { ...existing, intervalDays: factIntervalDays(existing) } : undefined;
-  const { intervalDays, easeFactor, dueAt, lapses } = nextSchedule(previous, input.correct, confidence, now);
+  const schedule = nextSchedule(previous, input.correct, confidence, now);
+  const { easeFactor, lapses } = schedule;
+  // Bounded by the level the answer leaves the fact at (lib/levelInterval.ts).
+  const intervalDays = fitIntervalToLevel(
+    schedule.intervalDays,
+    factLevelOf(input.promptKind, stage, streak, config),
+    input.correct,
+    confidence,
+  );
+  const dueAt = intervalDays === schedule.intervalDays ? schedule.dueAt : dueDateAfter(now, intervalDays);
 
   return {
     userId: input.userId,
@@ -239,6 +268,7 @@ export function updateFactMasteryAfterAttempt(
     easeFactor,
     lapses,
     lastConfidence: input.confidence ?? existing?.lastConfidence,
+    recentAnswers: withRecentAnswer(existing?.recentAnswers, input.correct, now),
   };
 }
 

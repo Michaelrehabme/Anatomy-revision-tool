@@ -93,21 +93,46 @@ describe('deriveImplicitConfidence', () => {
 
 describe('updateMasteryAfterAttempt', () => {
   const base = { structureId: 'deltoid', userId: 'user-1' };
+  /**
+   * A name already typed without hints (Advanced), so the level bounds
+   * (lib/levelInterval.ts: Medium 10, Easy 20) leave room for the growth these
+   * tests are about.
+   */
+  const advanced: StructureMastery = {
+    structureId: 'deltoid', userId: 'user-1', attemptsTotal: 6, attemptsCorrect: 6, lastAttemptAt: '',
+    rung: 'typed-bare', rungStreak: 0, intervalDays: 1,
+  };
 
   it('seeds the duration baseline and derives medium on a first no-confidence attempt', () => {
-    const result = updateMasteryAfterAttempt(undefined, { ...base, correct: true, durationMs: 4000 });
+    const result = updateMasteryAfterAttempt(advanced, { ...base, correct: true, durationMs: 4000 });
     expect(result.durationEwmaMs).toBe(4000);
     expect(result.intervalDays).toBe(4); // 'medium' takes the default 1-day interval to 4
   });
 
+  it('keeps a name still picked from options (Novice) on short intervals, whatever is pressed', () => {
+    expect(updateMasteryAfterAttempt(undefined, { ...base, correct: true, confidence: 'medium' }).intervalDays).toBe(2);
+    expect(updateMasteryAfterAttempt(undefined, { ...base, correct: true, confidence: 'easy' }).intervalDays).toBe(4);
+    expect(updateMasteryAfterAttempt(undefined, { ...base, correct: true, confidence: 'hard' }).intervalDays).toBe(1);
+  });
+
+  it('sends a mastered name answered right at least two weeks out, past old misses (owner, 4 Dec 2026)', () => {
+    // Pec minor: Master, but a low ease and four lapses from learning it.
+    const master: StructureMastery = {
+      ...advanced, rungStreak: 5, intervalDays: 4, easeFactor: 1.7, lapses: 4,
+    };
+    expect(updateMasteryAfterAttempt(master, { ...base, correct: true, confidence: 'medium' }).intervalDays).toBe(14);
+    expect(updateMasteryAfterAttempt(master, { ...base, correct: true, confidence: 'easy' }).intervalDays).toBe(21);
+    expect(updateMasteryAfterAttempt(master, { ...base, correct: true, confidence: 'hard' }).intervalDays).toBe(1);
+  });
+
   it('derives easy and grows the interval when a later attempt is faster than the baseline', () => {
-    const seeded = updateMasteryAfterAttempt(undefined, { ...base, correct: true, durationMs: 4000 });
+    const seeded = updateMasteryAfterAttempt(advanced, { ...base, correct: true, durationMs: 4000 });
     const faster = updateMasteryAfterAttempt(seeded, { ...base, correct: true, durationMs: 1000 });
     expect(faster.intervalDays).toBeGreaterThan(seeded.intervalDays!);
   });
 
   it('derives medium, growing the interval less than easy, when a later attempt is slower than the baseline', () => {
-    const seeded = updateMasteryAfterAttempt(undefined, { ...base, correct: true, durationMs: 4000 });
+    const seeded = updateMasteryAfterAttempt(advanced, { ...base, correct: true, durationMs: 4000 });
     const slower = updateMasteryAfterAttempt(seeded, { ...base, correct: true, durationMs: 8000 });
     const faster = updateMasteryAfterAttempt(seeded, { ...base, correct: true, durationMs: 1000 });
     expect(slower.intervalDays).toBeGreaterThan(seeded.intervalDays!);
@@ -115,14 +140,14 @@ describe('updateMasteryAfterAttempt', () => {
   });
 
   it('derives hard and resets the interval on an incorrect no-confidence attempt', () => {
-    const seeded = updateMasteryAfterAttempt(undefined, { ...base, correct: true, durationMs: 4000 });
+    const seeded = updateMasteryAfterAttempt(advanced, { ...base, correct: true, durationMs: 4000 });
     const grown = updateMasteryAfterAttempt(seeded, { ...base, correct: true, durationMs: 1000 });
     const wrong = updateMasteryAfterAttempt(grown, { ...base, correct: false, durationMs: 1000 });
     expect(wrong.intervalDays).toBe(1);
   });
 
   it('lets an explicit confidence win over what duration would derive, and leaves the baseline untouched', () => {
-    const seeded = updateMasteryAfterAttempt(undefined, { ...base, correct: true, durationMs: 4000 });
+    const seeded = updateMasteryAfterAttempt(advanced, { ...base, correct: true, durationMs: 4000 });
     // Duration (very slow) would derive 'medium', but explicit 'easy' should win and grow the interval.
     const result = updateMasteryAfterAttempt(seeded, {
       ...base,
@@ -139,7 +164,8 @@ describe('updateMasteryAfterAttempt', () => {
     const blank = updateMasteryAfterAttempt(known, { ...base, correct: false, confidence: 'easy' });
     const near = updateMasteryAfterAttempt(known, { ...base, correct: false, confidence: 'easy', partialCredit: 2 / 3 });
     expect(blank.intervalDays).toBe(1);
-    expect(near.intervalDays).toBe(10);
+    // Read as Medium; the name is on typed-with-hints (Intermediate), whose Medium bound is 5.
+    expect(near.intervalDays).toBe(5);
   });
 
   it('increments lapses only when the pre-attempt interval was 7+ days and the answer is wrong', () => {

@@ -144,6 +144,14 @@ const quality = Number(args.quality ?? '82');
 const minPx = Number(args['min-px'] ?? '2500');
 const maxVertices = Number(args['max-vertices'] ?? '150');
 /**
+ * How far a simplified outline may stray from the traced edge, in pixels. The
+ * default 2 with 150 points cut the multifidus into zigzag triangles across a
+ * 1120x2800 spine plate ("too geometric, it needs to wrap around the muscle
+ * more", owner, 2 Dec 2026); that plate is traced with --max-vertices 800
+ * --epsilon 1.
+ */
+const epsilon = Number(args.epsilon ?? '2');
+/**
  * How much of a subject may sit inside another subject's holes before that
  * other subject stops being a fair target on this view.
  *
@@ -235,7 +243,7 @@ interface Hotspot {
 const hotspots: Record<string, Hotspot[]> = {};
 /** `slug` is the file's own key, and must match the image id: a sub-region
  *  plate is filed under its subregion, every other family under its region. */
-interface Plate { slug: string; region: string; subregion: string; view: string; angle?: number; title: string; width: number; height: number }
+interface Plate { slug: string; region: string; subregion: string; view: string; angle?: number; elevation?: number; title: string; width: number; height: number }
 const plates: Plate[] = [];
 const dropped: string[] = [];
 /**
@@ -274,8 +282,18 @@ for (const dirName of readdirSync(masksRoot).sort()) {
     .map((n) => [n.slice(0, 4), viewForAngle(Number(n.slice(1, 4)), isAxial(dirName)) as string, Number(n.slice(1, 4))] as const)
     .filter(([, view]) => view)
     .sort((x, y) => x[2] - y[2]);
+  // TILTED FRAMES of a turntable, "aNNNuEEE" or "aNNNdEEE": the camera EEE degrees
+  // above or below the horizontal at that angle (lib/rotationFrames.ts). They join
+  // the rotation set, so a student turns from the side to the top or the sole of a
+  // foot in one picture (owner, 4 Dec 2026: the toes "need a tilting option for
+  // plantar/dorsal"). Looking down is the dorsum; looking up is the sole.
+  const tilts = readdirSync(regionDir)
+    .map((n) => /^(a\d{3}([ud])\d{3})\.png$/.exec(n))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => [m[1], m[2] === 'u' ? 'dorsal' : 'plantar', Number(m[1].slice(1, 4))] as const);
   const leaves: (readonly [string, string, number | undefined])[] = [
     ...turntable,
+    ...tilts,
     ...Object.entries(VIEW_NAMES).map(([dir, view]) => [dir, view, undefined] as const),
   ];
 
@@ -288,9 +306,11 @@ for (const dirName of readdirSync(masksRoot).sort()) {
     // also what the app's rotation code looks for: lib/questionGenerators/locate.ts
     // groups frames by it, and HotspotImage draws the turn controls when it finds
     // more than one. Nothing else needs changing to make a plate turnable.
+    const tilt = /^a\d{3}([ud])(\d{3})$/.exec(viewDir);
+    const marker = tilt ? viewDir : `a${String(angle).padStart(3, '0')}`;
     const imageId = angle === undefined
       ? `${family.prefix}-${leafSlug}-${view}`
-      : `${family.prefix}-${leafSlug}-a${String(angle).padStart(3, '0')}-plate`;
+      : `${family.prefix}-${leafSlug}-${marker}-plate`;
     const found: Hotspot[] = [];
 
     // Every mask first, because whether one subject is a fair target depends on
@@ -348,7 +368,7 @@ for (const dirName of readdirSync(masksRoot).sort()) {
 
     for (const { subjectId, mask, width, height } of masks) {
       if (swallows.has(subjectId)) continue;
-      const traced = maskToPolygons(mask, width, height, { maxVertices });
+      const traced = maskToPolygons(mask, width, height, { maxVertices, epsilon });
       found.push({
         structureId: subjectId,
         polygons: traced.polygons,
@@ -365,7 +385,7 @@ for (const dirName of readdirSync(masksRoot).sort()) {
     const slug = leafSlug;
     const dest = join(OUT_DIR, angle === undefined
       ? `${slug}-${view}.webp`
-      : `${slug}-a${String(angle).padStart(3, '0')}.webp`);
+      : `${slug}-${marker}.webp`);
     const info = await sharp(platePath).flatten({ background: '#ffffff' }).webp({ quality }).toFile(dest);
 
     hotspots[imageId] = found;
@@ -375,6 +395,7 @@ for (const dirName of readdirSync(masksRoot).sort()) {
       subregion: subOverride ?? SUBREGION[region] ?? 'shoulder',
       view,
       ...(angle === undefined ? {} : { angle }),
+      ...(tilt ? { elevation: (tilt[1] === 'u' ? 1 : -1) * Number(tilt[2]) } : {}),
       title: REGION_TITLE[region] ?? region,
       width: info.width,
       height: info.height,
@@ -421,6 +442,7 @@ const plateBody = plates
     (p) =>
       `  { slug: '${p.slug}', region: '${p.region}', subregion: '${p.subregion}', view: '${p.view}', ` +
       (p.angle === undefined ? '' : `angle: ${p.angle}, `) +
+      (p.elevation === undefined ? '' : `elevation: ${p.elevation}, `) +
       `title: ${JSON.stringify(p.title)}, width: ${p.width}, height: ${p.height} },`,
   )
   .join('\n');
@@ -449,6 +471,8 @@ export interface ${family.plateType} {
    * apart and what builds the image id the app groups frames by.
    */
   angle?: number;
+  /** On a tilted frame only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   title: string;
   width: number;
   height: number;

@@ -65,6 +65,12 @@ export interface UserAttempt {
  * own: a fact answered easily goes days out, one answered shakily comes back
  * soon, and neither moves the structure's naming schedule.
  */
+/** One graded answer, kept on its row for a month (lib/recentAnswers.ts). */
+export interface RecentAnswer {
+  at: string;
+  correct: boolean;
+}
+
 export interface FactMastery {
   userId: string;
   structureId: string;
@@ -104,6 +110,8 @@ export interface FactMastery {
   easeFactor?: number;
   lapses?: number;
   lastConfidence?: Confidence;
+  /** Graded answers from the last month, newest last (lib/recentAnswers.ts). Absent on rows from before 4 Dec 2026. */
+  recentAnswers?: RecentAnswer[];
 }
 
 /**
@@ -154,6 +162,8 @@ export interface StructureMastery {
    * the all-time ratio.
    */
   recentAccuracy?: number;
+  /** Graded answers from the last month, newest last (lib/recentAnswers.ts). Absent on rows from before 4 Dec 2026. */
+  recentAnswers?: RecentAnswer[];
   /** When the student first met this structure, by any question or a flashcard. */
   firstSeenAt?: string;
 }

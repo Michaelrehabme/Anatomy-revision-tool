@@ -42,6 +42,26 @@ describe('buildLocateQuestions', () => {
     expect(fcr[0].imageId).toMatch(/^muscle-flexor-carpi-radialis-a\d{3}-context$/);
   });
 
+  it('asks a structure on the picture that turns, not a flat one where it traces larger', () => {
+    // The toe bones trace larger on the flat bone plate than on the forefoot
+    // turntable, and were asked there on one picture (owner, 4 Dec 2026). The
+    // ten one-picture landmarks now have turntables of their own and open there,
+    // even where an older single view is kept for a fixed diagnostic paper.
+    const qs = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
+    const of = (id: string) => qs.filter((q) => q.targetStructureId === id);
+    for (const toes of ['phalanges-distal-foot', 'phalanges-proximal-foot']) {
+      expect(of(toes)).toHaveLength(1);
+      expect(of(toes)[0].imageId).toMatch(/^sub-forefoot-a\d{3}(?:[ud]\d{3})?-plate$/);
+      expect(of(toes)[0].frameImageIds).toEqual(expect.arrayContaining(['sub-forefoot-a000d090-plate']));
+    }
+    for (const id of ['coronoid-process-ulna', 'pedicle', 'sustentaculum-tali', 'superior-angle-scapula']) {
+      expect(of(id)).toHaveLength(1);
+      expect(of(id)[0].imageId).toMatch(new RegExp(`^landmark-${id}-a\\d{3}-panel$`));
+      expect((of(id)[0].frameImageIds ?? []).length).toBeGreaterThan(1);
+    }
+    expect(of('axis-c2')[0].imageId).toMatch(/^sub-cervical-a\d{3}-plate$/);
+  });
+
   it('still builds a locate question for most of the dataset', () => {
     const q = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
     // HOW MANY STRUCTURES, not how many questions. The raw count was a fair

@@ -303,9 +303,12 @@ export async function createFirestoreRepository(): Promise<AnatomyRepository> {
     },
 
     async upsertMastery(mastery: StructureMastery) {
-      await setDoc(doc(db, 'users', mastery.userId, 'mastery', mastery.structureId), omitUndefined(mastery));
+      // The visit's copy first, then the server (owner, 4 Dec 2026): setDoc
+      // resolves only when the server confirms, so a screen opened in the
+      // meantime read the old date and kept it until the app was reopened.
       const held = masteryCache.get(mastery.userId);
       if (held) (await held).set(mastery.structureId, omitUndefined(mastery));
+      await setDoc(doc(db, 'users', mastery.userId, 'mastery', mastery.structureId), omitUndefined(mastery));
     },
 
     async listFactMastery(userId: string) {
@@ -313,12 +316,13 @@ export async function createFirestoreRepository(): Promise<AnatomyRepository> {
     },
 
     async upsertFactMastery(fact: FactMastery) {
+      // The visit's copy first, as upsertMastery.
+      const held = factCache.get(fact.userId);
+      if (held) (await held).set(factMasteryKey(fact.structureId, fact.promptKind), omitUndefined(fact));
       await setDoc(
         doc(db, 'users', fact.userId, 'factMastery', factMasteryKey(fact.structureId, fact.promptKind)),
         omitUndefined(fact),
       );
-      const held = factCache.get(fact.userId);
-      if (held) (await held).set(factMasteryKey(fact.structureId, fact.promptKind), omitUndefined(fact));
     },
 
     async saveDiagnosticResult(result: DiagnosticResult) {

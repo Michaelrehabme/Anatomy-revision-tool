@@ -185,7 +185,7 @@ export function OinaSelectSession({ question, onAnswer, onNext, examMode }: Oina
             </div>
             {!rated && (
               <div className="mt-4">
-                <ConfidenceButtons onRate={handleRate} />
+                <ConfidenceButtons onRate={handleRate} correct={score.isFullyCorrect} partialCredit={score.score} />
               </div>
             )}
           </div>

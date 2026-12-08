@@ -2,10 +2,12 @@ import type { FactMastery, StructureMastery } from '../types/attempt';
 import type { StructureIndexEntry } from '../types/structureIndex';
 import type { FactKind } from '../types/question';
 import { LADDER_CONFIG, rungFor } from './ladder';
+import { namingDueAt } from './mastery';
 import {
   FACT_MASTERY_CONFIG,
   factDueAt,
   factIntervalDays,
+  factLevelOf,
   factMasteryKey,
   factStage,
   isStagedFactKind,
@@ -143,32 +145,20 @@ export function factLevel(kind: FactKind, fact: FactMastery | undefined, now: Da
   if (!fact || fact.attemptsTotal === 0) return null;
   const n = FACT_MASTERY_CONFIG.promotionStreak;
   const toGo = Math.max(1, n - fact.streak);
-  const fading = (level: MasteryLevel) => level === 'master' && isFading(factDueAt(fact), factIntervalDays(fact), now);
-
-  if (!isStagedFactKind(kind)) {
-    const level: MasteryLevel = fact.streak >= n ? 'master' : (['novice', 'intermediate', 'advanced'] as const)[fact.streak];
-    return {
-      level,
-      seen: true,
-      fading: fading(level),
-      next: level === 'master' ? null : `${plural(toGo, 'more right answer', 'more right answers')} in a row`,
-    };
-  }
-  switch (factStage(fact)) {
-    case 'select':
-      return { level: 'novice', seen: true, fading: false, next: `${plural(toGo, 'more right answer', 'more right answers')} in a row` };
-    case 'typed-hinted':
-      return { level: 'intermediate', seen: true, fading: false, next: `${plural(toGo, 'more typed answer', 'more typed answers')} with hints` };
-    case 'typed-bare': {
-      const level: MasteryLevel = fact.streak >= n ? 'master' : 'advanced';
-      return {
-        level,
-        seen: true,
-        fading: fading(level),
-        next: level === 'master' ? null : `${plural(toGo, 'more typed answer', 'more typed answers')} without hints`,
-      };
-    }
-  }
+  const level = factLevelOf(kind, factStage(fact), fact.streak);
+  const fading = level === 'master' && isFading(factDueAt(fact), factIntervalDays(fact), now);
+  const next: Record<MasteryLevel, string | null> = {
+    beginner: null,
+    novice: `${plural(toGo, 'more right answer', 'more right answers')} in a row`,
+    intermediate: isStagedFactKind(kind)
+      ? `${plural(toGo, 'more typed answer', 'more typed answers')} with hints`
+      : `${plural(toGo, 'more right answer', 'more right answers')} in a row`,
+    advanced: isStagedFactKind(kind)
+      ? `${plural(toGo, 'more typed answer', 'more typed answers')} without hints`
+      : `${plural(toGo, 'more right answer', 'more right answers')} in a row`,
+    master: null,
+  };
+  return { level, seen: true, fading, next: next[level] };
 }
 
 export interface SkillLevel {
@@ -211,7 +201,7 @@ export function structureLevel(
   const naming = masteryLevel(mastery, now);
   const namingMet = !!mastery && mastery.attemptsTotal > 0;
   const perKind: SkillLevel[] = [
-    { kind: 'identify', state: namingMet ? naming : null, dueAt: mastery?.dueAt },
+    { kind: 'identify', state: namingMet ? naming : null, dueAt: mastery ? namingDueAt(mastery) : undefined },
     ...requiredFactKinds(structure).map((kind) => {
       const fact = factsByKey.get(factMasteryKey(structure.id, kind));
       return { kind, state: factLevel(kind, fact, now), dueAt: fact ? factDueAt(fact) : undefined };
