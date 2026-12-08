@@ -11,9 +11,20 @@ const rows = vi.hoisted(() => [
   { id: 'b', data: { createdAt: '2026-11-21T10:00:00Z', structureId: 'gluteus-minimus', userId: 'student-2', reason: 'should-count', resolvedAt: '2026-11-21T12:00:00Z' } },
 ]);
 
+const updates = vi.hoisted(() => [] as { id: string; data: unknown }[]);
+
 vi.mock('../functions/lib/firebaseAdmin', () => ({
   adminDb: () => ({
     collection: () => ({
+      doc: (id: string) => {
+        const row = rows.find((r) => r.id === id);
+        return {
+          get: async () => ({ exists: !!row, get: (field: string) => (row?.data as Record<string, unknown> | undefined)?.[field] }),
+          update: async (data: unknown) => {
+            updates.push({ id, data });
+          },
+        };
+      },
       where: () => ({
         orderBy: () => ({
           get: async () => ({
@@ -25,13 +36,43 @@ vi.mock('../functions/lib/firebaseAdmin', () => ({
   }),
 }));
 
-import handler, { keyMatches } from '../functions/open-reports';
+import handler, { keyMatches, MAX_RESOLVE } from '../functions/open-reports';
 
 const KEY = 'k'.repeat(40);
 const call = (key?: string) => handler(new Request('https://locusmsk.co.uk/.netlify/functions/open-reports', { headers: key ? { 'x-reports-key': key } : {} }));
 
+const post = (body: unknown, key = KEY) =>
+  handler(new Request('https://locusmsk.co.uk/.netlify/functions/open-reports', { method: 'POST', headers: { 'x-reports-key': key }, body: JSON.stringify(body) }));
+
 afterEach(() => {
   delete process.env.OPEN_REPORTS_KEY;
+  updates.length = 0;
+});
+
+describe('open-reports: marking reports dealt with', () => {
+  it('needs the key', async () => {
+    process.env.OPEN_REPORTS_KEY = KEY;
+    expect((await post({ ids: ['a'] }, 'x'.repeat(40))).status).toBe(404);
+    expect(updates).toEqual([]);
+  });
+
+  it('sets only resolvedAt, skips ones already resolved, reports unknown ids', async () => {
+    process.env.OPEN_REPORTS_KEY = KEY;
+    const response = await post({ ids: ['a', 'b', 'nope'] });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.resolved).toEqual(['a', 'b']);
+    expect(body.missing).toEqual(['nope']);
+    expect(updates).toEqual([{ id: 'a', data: { resolvedAt: body.resolvedAt } }]);
+  });
+
+  it('refuses a bad body', async () => {
+    process.env.OPEN_REPORTS_KEY = KEY;
+    expect((await post({ ids: [] })).status).toBe(400);
+    expect((await post({ ids: ['a/b'] })).status).toBe(400);
+    expect((await post({ ids: Array.from({ length: MAX_RESOLVE + 1 }, (_, i) => `r${i}`) })).status).toBe(400);
+    expect(updates).toEqual([]);
+  });
 });
 
 describe('open-reports', () => {
