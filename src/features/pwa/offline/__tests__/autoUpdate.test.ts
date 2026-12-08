@@ -3,7 +3,7 @@ import type { Area } from '../../../anatomy-revision/types/region';
 import { AREAS } from '../../../anatomy-revision/types/region';
 import { AUTO_UPDATE_MAX_BYTES, autoUpdateDecision, saveDataRequested, type AutoUpdateFacts } from '../autoUpdate';
 import type { AreaManifest, ManifestFile, OfflineIndex } from '../manifest';
-import { OFFLINE_FILES_CACHE, readRecord } from '../offlineCache';
+import { OFFLINE_FILES_CACHE, STALE_DOWNLOADS_CACHE, readRecord } from '../offlineCache';
 import { OfflineController } from '../offlineController';
 import type { OfflineSource } from '../offlineSource';
 import { fakeStorage } from './fakeCaches';
@@ -136,6 +136,17 @@ describe('OfflineController.autoApplyUpdates', () => {
     await later.autoApplyUpdates(facts);
     expect(fetched).toEqual([]);
     expect(later.getSnapshot().areas.elbow).toMatchObject({ status: 'update-available', error: null });
+  });
+
+  // Student reports, 5-7 Dec 2026: the held old copy was served under a new hitbox.
+  it('lists the held copies a waiting update would replace, and clears the list once current', async () => {
+    const { later, fake } = await staleElbow(6_000_000);
+    await later.autoApplyUpdates(everything);
+    expect(fake.pictures(STALE_DOWNLOADS_CACHE)).toEqual(['/anatomy/joints/b.webp']);
+
+    await later.download('elbow');
+    await later.autoApplyUpdates(everything);
+    expect(fake.pictures(STALE_DOWNLOADS_CACHE)).toEqual([]);
   });
 
   it('does nothing at all offline — not even the index', async () => {

@@ -2,7 +2,7 @@ import { isLigament, reviewedAttachmentIds } from '../../types/structure';
 import type { AnatomyStructure } from '../../types/structure';
 import type { StructureIndexEntry } from '../../types/structureIndex';
 import { siteLabel } from '../attachmentSites';
-import { LIGAMENT_ATTACHMENT_DETAIL, LIGAMENT_ATTACHMENT_DETAIL_ADDED } from '../../data/ligamentAttachmentDetail';
+import { LIGAMENT_ATTACHMENT_DETAIL, LIGAMENT_ATTACHMENT_DETAIL_ADDED, LIGAMENT_ATTACHMENT_REMOVED } from '../../data/ligamentAttachmentDetail';
 
 /**
  * "WHAT LIGAMENT IS THIS?" AS BULLET POINTS (owner, 17 Oct 2026): one short
@@ -27,7 +27,10 @@ export function ligamentPromptLines(
   if (!isLigament(structure)) return null;
   // Decided once over every ligament: data/seed/index.ts withAttachmentRule.
   if (structure.eligibility.identifyByAttachments === false) return null;
-  const ids = reviewedAttachmentIds(structure);
+  const removed = LIGAMENT_ATTACHMENT_REMOVED[structure.id] ?? {};
+  // A paper published before an attachment was taken off still lists it.
+  const restored = asOf ? Object.keys(removed).filter((id) => removed[id] > asOf) : [];
+  const ids = [...reviewedAttachmentIds(structure), ...restored.filter((id) => !reviewedAttachmentIds(structure).includes(id))];
   if (!ids.length) return null;
   const detail = LIGAMENT_ATTACHMENT_DETAIL[structure.id] ?? {};
   const added = LIGAMENT_ATTACHMENT_DETAIL_ADDED[structure.id] ?? {};

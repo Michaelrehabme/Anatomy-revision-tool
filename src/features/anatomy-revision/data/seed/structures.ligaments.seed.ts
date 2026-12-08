@@ -1090,11 +1090,12 @@ export const LIGAMENT_STRUCTURES: LigamentStructure[] = [
     subregion: 'knee',
     description: 'A nearly semicircular plate of fibrocartilage between the medial condyles of the femur and tibia, fixed by its ends to the anterior and posterior intercondylar areas of the tibia and fused with the tibial collateral ligament. It spreads load and absorbs shock, and is far less mobile than its lateral partner.',
     aliases: [],
-    attachmentStructureIds: ['tibia', 'femur'],
+    attachmentStructureIds: ['tibia'],
     imageIds: [],
     eligibility: { flashcard: true, mcq: true, locate: true },
     difficulty: 'medium',
     tags: ['ligament'],
+    notes: 'Femur removed (owner, 8 Dec 2026, after a student report): both horns attach to the tibia and the femur only articulates with the meniscus, as for the lateral meniscus.',
   },
   {
     id: 'meniscopatellar-ligament',

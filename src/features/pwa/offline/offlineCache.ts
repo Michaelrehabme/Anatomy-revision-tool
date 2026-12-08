@@ -261,3 +261,24 @@ export async function readAllRecords(storage: CacheStorage): Promise<Partial<Rec
   );
   return records;
 }
+
+/**
+ * Held pictures that no longer match their area's manifest, while the update
+ * that would replace them waits for the Update button. Keyed by picture URL,
+ * empty bodies. The service worker skips a listed copy while online
+ * (swPlugin.ts), and the list is rebuilt on every update check.
+ *
+ * MUST START WITH NEITHER PREFIX: under 'locusmsk-offline-' the plugin would
+ * serve these empty markers as pictures, and under 'locusmsk-anatomy-images'
+ * a cache-version bump would wipe them.
+ */
+export const STALE_DOWNLOADS_CACHE = 'locusmsk-stale-downloads';
+
+/** Replaces the list of out-of-date held copies with `urls`. */
+export async function writeStaleDownloads(storage: CacheStorage, urls: Iterable<string>): Promise<void> {
+  await storage.delete(STALE_DOWNLOADS_CACHE);
+  const list = [...new Set(urls)];
+  if (!list.length) return;
+  const cache = await storage.open(STALE_DOWNLOADS_CACHE);
+  await Promise.all(list.map((url) => cache.put(url, new Response(''))));
+}

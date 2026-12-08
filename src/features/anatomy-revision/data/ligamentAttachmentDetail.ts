@@ -173,3 +173,14 @@ export const LIGAMENT_ATTACHMENT_DETAIL_ADDED: Readonly<Record<string, Readonly<
   "ulnar-collateral-ligament-of-wrist-joint": { "ulnar-styloid-process": "2026-11-01", "triquetrum": "2026-11-01" },
   "ulnocapitate-ligament": { "ulna": "2026-11-01", "capitate": "2026-11-01" },
 };
+
+/**
+ * Attachments taken off after a diagnostic paper was published (YYYY-MM-DD).
+ * A paper published before that date still lists them, so a follow-up reads
+ * exactly as its baseline did; every quiz question goes without them.
+ * medial-meniscus/femur: owner, 8 Dec 2026, after a student report (both
+ * horns attach to the tibia, as for the lateral meniscus).
+ */
+export const LIGAMENT_ATTACHMENT_REMOVED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "medial-meniscus": { "femur": "2026-12-08" },
+};
