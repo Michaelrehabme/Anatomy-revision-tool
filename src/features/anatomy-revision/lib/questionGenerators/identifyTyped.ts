@@ -8,7 +8,7 @@ import { summarizeStructure } from '../facts';
 import { promptImagesFor } from './promptImages';
 import { namesWithBone, siteLabel } from '../attachmentSites';
 import { questionBase } from './questionBase';
-import { ligamentPromptLines } from './ligamentClue';
+import { attachmentsPrompt, ligamentPromptLines } from './ligamentClue';
 
 /**
  * Builds a typed-answer counterpart to MCQ's image-based "identify"
@@ -49,7 +49,7 @@ export function buildIdentifyTypedQuestions(
           ...questionBase(structure, 'identify'),
           type: 'identify-typed',
           id: `identify-typed-${structure.id}-attachments`,
-          prompt: 'What ligament is this?',
+          prompt: attachmentsPrompt(structure),
           promptLines: lines,
           acceptedAnswers: structureNameVariants(structure.name, structure.aliases),
           explanation: summarizeStructure(structure, byId),

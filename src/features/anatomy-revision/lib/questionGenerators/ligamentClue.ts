@@ -62,3 +62,13 @@ export function alsoAttachesToAll(structure: AnatomyStructure, other: AnatomyStr
   const their = LIGAMENT_ATTACHMENT_DETAIL[other.id] ?? {};
   return reviewedAttachmentIds(structure).every((id) => theirs.includes(id) && (!mine[id] || !their[id] || mine[id] === their[id]));
 }
+
+/**
+ * The question over a ligament's attachments. Menisci, labra and membranes
+ * are filed with the ligaments but are not ligaments, so they are asked as
+ * a structure (student report, 7 Dec 2026: "What ligament is this?" over the
+ * medial meniscus). Diagnostic papers keep their own wording.
+ */
+export function attachmentsPrompt(structure: AnatomyStructure): string {
+  return /ligament/i.test(structure.name) ? 'What ligament is this?' : 'What structure is this?';
+}
