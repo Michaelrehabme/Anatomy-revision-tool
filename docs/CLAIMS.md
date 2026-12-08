@@ -30,6 +30,9 @@ To add a claim: put it in the table with that evidence format, and the check sta
 | "122 muscles" | MarketingHome (hero, FAQ, price cards, figures) | `validate-content: muscles=122` | 2026-09-20 |
 | "nine regions" | MarketingHome (FAQ, price cards, figures) | `validate-content: areas=9` | 2026-09-20 |
 | "484 structures" | MarketingHome (FAQ), index.html meta, manifest | `validate-content: structures=484` | 2026-11-01 |
+| "484 structures, neck to toes", "122 muscles, each with a locate question", "9 body areas" | MarketingHome figures strip (Dec 2026 redesign) | `validate-content: structures=484`, `muscles=122`, `locatablemuscles=122`, `areas=9` (rows above) | 2026-12-08 |
+| "Every fact linked to its source" | MarketingHome figures strip and features, /about | The per-structure source links (/sources); every claim of this kind must stay true of every fact shown | 2026-12-08 |
+| The question demo's facts and pictures (deltoid, ASIS) | MarketingHome "Every question type" | `questionLadderDemo.test.ts` fails if a plate, hotspot or fact drifts from the content | 2026-12-08 |
 | "Learn every muscle by where it lives" / "drilled until you can locate them" | MarketingHome H1, index.html meta | `validate-content: locatablemuscles=122` — every muscle has a locate hotspot. **If that check ever fails, this headline becomes false and must change.** | 2026-09-20 |
 | "origin, insertion, nerve supply and action for every muscle" | index.html meta, manifest | `validateOina()` fails if any muscle lacks an answerable value for any prompt kind | 2026-09-20 |
 | "cross-referenced against Terminologia Anatomica" | index.html meta, manifest | `ta2-mapping.resolved.json` maps all 122 muscle ids to TA2 identifiers | 2026-09-20 |

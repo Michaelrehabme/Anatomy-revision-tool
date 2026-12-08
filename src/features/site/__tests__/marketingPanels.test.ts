@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_PLATES } from '../../anatomy-revision/data/seed/musclePlates.generated';
-import { PANELS, panelSrc } from '../components/MarketingHome';
+import { PANELS, panelSrc } from '../components/QuestionLadderDemo';
 
 // The test environment is jsdom, where import.meta.url is not a file URL;
 // vitest runs from the repository root.

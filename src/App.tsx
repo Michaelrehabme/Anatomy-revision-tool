@@ -35,6 +35,7 @@ import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
+import { ABOUT_PATH } from './features/site/data/siteLinks';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
 import type { NavSection } from './features/anatomy-revision/components/shell/NavSidebar';
 import { Account } from './features/anatomy-revision/components/Account/Account';
@@ -103,6 +104,8 @@ const LegalRoutes = lazy(() => import('./features/legal/LegalRoutes'));
  */
 const ComparisonPage = lazy(() => import('./features/site/components/ComparisonPage'));
 const COMPARISON_PATH = '/compare';
+/** Who makes LocusMSK (Dec 2026). Public and lazy, like the comparison page. */
+const AboutPage = lazy(() => import('./features/site/components/AboutPage'));
 /**
  * Where the link in the app's own "Confirm your email" leads (Auth/EmailActionPage).
  * Lazy: almost nobody opening the app is on it.
@@ -432,6 +435,16 @@ function App() {
     return (
       <Suspense fallback={null}>
         <ComparisonPage />
+      </Suspense>
+    );
+  }
+
+  // Public for the same reason: the home page and footer link here, and a cold
+  // visitor must see it rather than onboarding.
+  if (location.pathname === ABOUT_PATH) {
+    return (
+      <Suspense fallback={null}>
+        <AboutPage />
       </Suspense>
     );
   }
