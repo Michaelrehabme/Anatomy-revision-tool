@@ -6,7 +6,7 @@ import type { StructureIndexes } from '../indexes';
 import { pickItemDistractors, pickNameDistractors, pickTextFieldDistractors } from '../distractors';
 import { canonicalNerveNames, conflictsWith, separateSites, stripHeadPrefix } from '../oinaValues';
 import { buildIdentifyClue, clueAlsoFits, ligamentCourse, summarizeStructure, type SiteLookup } from '../facts';
-import { alsoAttachesToAll, ligamentPromptLines } from './ligamentClue';
+import { alsoAttachesToAll, attachmentsPrompt, ligamentPromptLines } from './ligamentClue';
 import { actionWithoutAttachment, muscleProfileLines } from '../facts';
 import { shuffle, sample, type Rng } from '../rng';
 import { promptImagesFor } from './promptImages';
@@ -456,7 +456,7 @@ function ligamentIdentify(
     {
       ...baseFields(structure, promptKind),
       id: `mcq-${structure.id}-identify-text`,
-      prompt: 'What ligament is this?',
+      prompt: attachmentsPrompt(structure),
       promptLines: lines,
       choices,
       correctIndex,

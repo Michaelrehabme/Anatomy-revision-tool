@@ -33,3 +33,12 @@ describe('muscle profile lines (student report, 27 Nov 2026)', () => {
     expect(action).toBe('Action(s): Flexes the little toe.');
   });
 });
+
+describe('attachment questions over things that are not ligaments (student report, 7 Dec 2026)', () => {
+  it('asks the medial meniscus as a structure and the ACL as a ligament', async () => {
+    const { attachmentsPrompt } = await import('../questionGenerators/ligamentClue');
+    const byId = (id: string) => ALL_STRUCTURES.find((s) => s.id === id)!;
+    expect(attachmentsPrompt(byId('medial-meniscus'))).toBe('What structure is this?');
+    expect(attachmentsPrompt(byId('anterior-cruciate-ligament'))).toBe('What ligament is this?');
+  });
+});

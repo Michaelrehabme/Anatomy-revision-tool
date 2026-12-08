@@ -18,6 +18,7 @@ import {
   removeAreaCache,
   sweepUnreferenced,
   writeRecord,
+  writeStaleDownloads,
   type AreaRecord,
 } from './offlineCache';
 import { staticOfflineSource, type OfflineSource } from './offlineSource';
@@ -235,6 +236,9 @@ export class OfflineController {
       return;
     }
     this.autoApplying = true;
+    // Held copies left out of date by an update that waits for the button.
+    const stale: string[] = [];
+    let staleKnown = true;
     try {
       if (!this.indexIsFresh) await this.refreshIndex();
       for (const area of AREAS) {
@@ -245,6 +249,8 @@ export class OfflineController {
         try {
           diff = diffManifest(await this.deps.source.fetchManifest(area), record.files);
         } catch {
+          // Not knowing which copies are stale, keep the last list.
+          staleKnown = false;
           continue;
         }
         const decision = autoUpdateDecision({
@@ -254,8 +260,12 @@ export class OfflineController {
           fetchBytes: diff.fetchBytes,
         });
         if (decision === 'apply') await this.download(area, { quiet: true });
-        else if (diff.toDelete.length > 0) await this.prune(storage, record, diff.toDelete);
+        else {
+          for (const file of diff.toFetch) if (record.files[file.url]) stale.push(file.url);
+          if (diff.toDelete.length > 0) await this.prune(storage, record, diff.toDelete);
+        }
       }
+      if (staleKnown) await writeStaleDownloads(storage, stale).catch(() => undefined);
     } finally {
       this.autoApplying = false;
     }

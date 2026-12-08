@@ -22,6 +22,7 @@ import { Button } from '../shared/Button';
 import { ClassAssignments } from '../shared/ClassAssignments';
 import { ReviewAreaSelect } from '../shared/ReviewAreaSelect';
 import { PaymentIssue } from '../shared/PaymentIssue';
+import { PicturesUpdateBanner } from '../../../pwa/offline/PicturesUpdateBanner';
 import { Tour } from '../shared/Tour';
 import type { RevisionSetupParams } from '../../hooks/useRevisionSession';
 import type { UseEntitlement } from '../../hooks/useEntitlement';
@@ -114,6 +115,7 @@ export function Today({ access, repository, userId, content, onStart, onCustomSe
       {/* A failed renewal, said once here and dismissible for the session.
           Renders nothing for everybody else. */}
       <PaymentIssue access={access} placement="today" className="mx-16 mt-10" />
+      <PicturesUpdateBanner access={access} className="mx-16 mt-10" />
       <div className="flex gap-20 px-16 pt-16 pb-12">
         <div className="w-[440px] flex-none">
           <div data-in className="flex items-center justify-between">

@@ -73,6 +73,17 @@ export const offlineAreaPlugin = {
     cachedResponse?: Response;
   }): Promise<Response | undefined> => {
     try {
+      // AN OUT-OF-DATE COPY IS NOT USED WHILE ONLINE. When a re-render is too
+      // big to update a download unasked (autoUpdate.ts), the app lists each
+      // held picture that no longer matches the manifest here. Served ahead
+      // of everything, those copies put an old picture under a new hitbox
+      // (student reports, 5-7 Dec 2026: correct taps marked wrong). Online,
+      // the runtime cache or the network has the current one; offline, the
+      // old copy is still better than a broken picture.
+      if (self.navigator.onLine !== false) {
+        const stale = await caches.open('locusmsk-stale-downloads');
+        if (await stale.match(request.url, { ignoreVary: true })) return cachedResponse;
+      }
       for (const name of await caches.keys()) {
         if (!name.startsWith('locusmsk-offline-')) continue;
         const cache = await caches.open(name);

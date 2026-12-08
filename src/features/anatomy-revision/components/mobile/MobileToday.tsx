@@ -22,6 +22,7 @@ import { MobileShell } from './MobileShell';
 import { ClassAssignments } from '../shared/ClassAssignments';
 import { ReviewAreaSelect } from '../shared/ReviewAreaSelect';
 import { PaymentIssue } from '../shared/PaymentIssue';
+import { PicturesUpdateBanner } from '../../../pwa/offline/PicturesUpdateBanner';
 import { Tour } from '../shared/Tour';
 import { InstallCard } from '../../../pwa/InstallCard';
 import { AdminShortcut } from '../shared/AdminShortcut';
@@ -107,6 +108,7 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
       <div className="px-6.5 pt-4.5 pb-7.5">
         {/* A failed renewal — see Today.tsx. */}
         <PaymentIssue access={access} placement="today" className="mb-5" />
+        <PicturesUpdateBanner access={access} className="mb-5" />
         <div className="mb-4 flex justify-end empty:hidden">
           <AdminShortcut variant="bar" />
         </div>

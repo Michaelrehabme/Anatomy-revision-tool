@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANATOMY_CACHE_NAME } from '../../anatomyCache';
-import { OFFLINE_CACHE_PREFIX, OFFLINE_FETCH_PARAM, offlineCacheName } from '../offlineCache';
+import { OFFLINE_CACHE_PREFIX, OFFLINE_FETCH_PARAM, STALE_DOWNLOADS_CACHE, offlineCacheName } from '../offlineCache';
 import { isAnatomyImageRequest, offlineAreaPlugin } from '../swPlugin';
 import { fakeStorage } from './fakeCaches';
 
@@ -93,6 +93,35 @@ describe('offlineAreaPlugin', () => {
     vi.stubGlobal('caches', storage);
 
     expect(await offlineAreaPlugin.cachedResponseWillBeUsed({ request })).toBeUndefined();
+  });
+
+  it('skips a held copy listed as out of date while online (student reports, 5-7 Dec 2026)', async () => {
+    const { storage } = fakeStorage();
+    await (await storage.open(offlineCacheName('knee'))).put(url, new Response('old render'));
+    await (await storage.open(STALE_DOWNLOADS_CACHE)).put(url, new Response(''));
+    vi.stubGlobal('caches', storage);
+
+    const used = await offlineAreaPlugin.cachedResponseWillBeUsed({ request, cachedResponse: runtimeCopy() });
+    expect(await used!.text()).toBe('from the runtime cache');
+    expect(await offlineAreaPlugin.cachedResponseWillBeUsed({ request })).toBeUndefined();
+  });
+
+  it('still serves an out-of-date held copy offline, ahead of a broken picture', async () => {
+    const { storage } = fakeStorage();
+    await (await storage.open(offlineCacheName('knee'))).put(url, new Response('old render'));
+    await (await storage.open(STALE_DOWNLOADS_CACHE)).put(url, new Response(''));
+    vi.stubGlobal('caches', storage);
+    vi.spyOn(self.navigator, 'onLine', 'get').mockReturnValue(false);
+
+    const used = await offlineAreaPlugin.cachedResponseWillBeUsed({ request });
+    expect(await used!.text()).toBe('old render');
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the out-of-date list out of reach of the plugin and the purge', () => {
+    expect(STALE_DOWNLOADS_CACHE.startsWith(OFFLINE_CACHE_PREFIX)).toBe(false);
+    expect(STALE_DOWNLOADS_CACHE.startsWith('locusmsk-anatomy-images')).toBe(false);
+    expect(pluginSource).toContain(STALE_DOWNLOADS_CACHE);
   });
 
   it('falls back to the runtime copy when storage throws', async () => {
