@@ -687,15 +687,23 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
   }, [repository, userId, currentQuestion, state.phase, state.answers.length]);
 
   const previewDays: RatingPreview | null = (() => {
-    if (!repository || !userId || !currentQuestion || previewRows?.questionId !== currentQuestion.id) return null;
+    if (!currentQuestion) return null;
+    // A session with nowhere to save (the /try trial, a guest) has no rows to
+    // read, and none to need: every answer there is the visitor's first, so
+    // the days are a first answer's. Before 8 Dec 2026 it returned null here
+    // and the trial showed the buttons' fixed 1/4/10 labels, which the level
+    // bounds (lib/levelInterval.ts) had made wrong for a first answer.
+    const guest = !repository || !userId;
+    if (!guest && previewRows?.questionId !== currentQuestion.id) return null;
     const question = currentQuestion;
-    const rows = previewRows;
+    const rows = guest ? { mastery: undefined, fact: undefined } : previewRows!;
+    const uid = userId ?? 'guest';
     const target = scheduleTarget(question);
     return (confidence, correct, partialCredit) => {
       if (target.skill === 'identify') {
         return updateMasteryAfterAttempt(rows.mastery, {
           structureId: question.structureId,
-          userId,
+          userId: uid,
           correct,
           confidence,
           partialCredit,
@@ -703,7 +711,7 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
         }).intervalDays!;
       }
       return updateFactMasteryAfterAttempt(rows.fact, {
-        userId,
+        userId: uid,
         structureId: question.structureId,
         promptKind: target.skill,
         correct,

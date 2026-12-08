@@ -5,6 +5,9 @@ import { isAnswerMatch } from '../../anatomy-revision/lib/answerMatching';
 import { hitTest, isOnTarget } from '../../anatomy-revision/lib/hotspot/pointInPolygon';
 import { MUSCLE_HOTSPOT_SETS } from '../../anatomy-revision/data/seed/hotspots.muscles.index.generated';
 import type { HotspotPolygon } from '../../anatomy-revision/types/image';
+import type { Confidence } from '../../anatomy-revision/types/attempt';
+import { daysLabel } from '../../anatomy-revision/components/shared/ratingPreview';
+import { demoDays, type DemoSchedule } from '../lib/demoSchedule';
 
 /**
  * "Every question type, and how it gets harder" — the home page's walk up the
@@ -124,12 +127,61 @@ function LearnStep() {
         <p className="mt-4" style={{ font: '400 12.5px/1.5 var(--font-ui)', color: 'var(--ink3)' }}>
           Every fact links to the textbook or paper it came from.
         </p>
+        <DemoConfidence schedule={{ kind: 'naming', rung: 'flashcard' }} correct />
       </div>
     </div>
   );
 }
 
-function ChoiceStep({ eyebrowText, prompt, options, answer, wrongLine, rightLine }: {
+const RATINGS: { value: Confidence; label: string }[] = [
+  { value: 'hard', label: 'Hard' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'easy', label: 'Easy' },
+];
+
+/**
+ * The confidence buttons as the app shows them after an answer: each with the
+ * real days that rating gives, from the app's own scheduler (lib/demoSchedule.ts).
+ */
+function DemoConfidence({ schedule, correct }: { schedule: DemoSchedule; correct: boolean }) {
+  const [rated, setRated] = useState<Confidence | null>(null);
+  const days = (c: Confidence) => demoDays(schedule, correct, c);
+  return (
+    <div className="mt-4">
+      <div style={{ font: '500 13.5px/1.3 var(--font-ui)', color: 'var(--ink)' }}>How confident?</div>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {RATINGS.map((r) => (
+          <button
+            key={r.value}
+            type="button"
+            onClick={() => setRated(r.value)}
+            aria-pressed={rated === r.value}
+            style={{
+              padding: '9px 6px',
+              borderRadius: 3,
+              background: rated === r.value ? 'var(--accs)' : 'var(--pg)',
+              border: rated === r.value ? '2px solid var(--acc)' : '1.2px solid var(--line-strong)',
+              cursor: 'pointer',
+            }}
+          >
+            <span className="block" style={{ font: '500 14px/1.2 var(--font-ui)', color: 'var(--ink)' }}>{r.label}</span>
+            <span className="block" style={{ font: '400 12px/1.3 var(--font-ui)', color: 'var(--ink3)' }}>{daysLabel(days(r.value))}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2" style={{ font: '400 13px/1.5 var(--font-ui)', color: 'var(--ink3)', margin: '8px 0 0' }}>
+        {rated
+          ? `In the app this question would now come back ${days(rated) <= 1 ? 'tomorrow' : `in ${daysLabel(days(rated))}`}.`
+          : correct
+            ? 'Your rating decides when it comes back. The days grow as your level rises.'
+            : 'A wrong answer comes back tomorrow, whatever you rate it.'}
+      </p>
+    </div>
+  );
+}
+
+function ChoiceStep({ eyebrowText, prompt, options, answer, wrongLine, rightLine, schedule }: {
+  schedule: DemoSchedule;
   eyebrowText: string;
   prompt: string;
   options: readonly string[];
@@ -175,6 +227,7 @@ function ChoiceStep({ eyebrowText, prompt, options, answer, wrongLine, rightLine
         {picked && (
           <>
             <Feedback ok={picked === answer}>{picked === answer ? rightLine : wrongLine}</Feedback>
+            <DemoConfidence key={picked} schedule={schedule} correct={picked === answer} />
             <button type="button" onClick={() => setPicked(null)} className="mt-2" style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}>
               Try again
             </button>
@@ -188,6 +241,7 @@ function ChoiceStep({ eyebrowText, prompt, options, answer, wrongLine, rightLine
 function RecogniseStep() {
   return (
     <ChoiceStep
+      schedule={{ kind: 'naming', rung: 'mcq' }}
       eyebrowText="Multiple choice"
       prompt="Which structure is shown?"
       options={DEMO_NAME_OPTIONS}
@@ -304,6 +358,7 @@ function LocateStep({
                   ? `That’s ${tap.named}. The ${targetName} is outlined.`
                   : `Not quite. The ${targetName} is outlined.`}
             </Feedback>
+            <DemoConfidence key={`${tap.x},${tap.y}`} schedule={{ kind: 'naming', rung: null }} correct={tap.ok} />
             <button type="button" onClick={() => setTap(null)} className="mt-2" style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}>
               Try again
             </button>
@@ -317,6 +372,7 @@ function LocateStep({
 function OinaStep() {
   return (
     <ChoiceStep
+      schedule={{ kind: 'fact' }}
       eyebrowText="Nerve supply"
       prompt="Which nerve supplies deltoid?"
       options={DEMO_NERVE_OPTIONS}
@@ -373,6 +429,9 @@ function TypedStep({ hinted }: { hinted: boolean }) {
           <Feedback ok={result}>
             {result ? 'Correct. A slip of one letter would still count.' : `Not quite: it’s ${DEMO_MUSCLE.name}.`}
           </Feedback>
+        )}
+        {result !== null && (
+          <DemoConfidence key={value} schedule={{ kind: 'naming', rung: hinted ? 'typed-hinted' : 'typed-bare' }} correct={result} />
         )}
       </form>
     </div>
