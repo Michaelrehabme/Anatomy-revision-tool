@@ -20,8 +20,6 @@ const NAV = [
   { label: 'About', to: ABOUT_PATH },
 ] as const;
 
-const UNIVERSITIES_HREF = `mailto:${CONTACT}?subject=LocusMSK for universities`;
-
 export function Wordmark({ size = 19 }: { size?: number }) {
   return (
     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: size, color: 'var(--ink)' }}>
@@ -30,7 +28,7 @@ export function Wordmark({ size = 19 }: { size?: number }) {
   );
 }
 
-function NavLinks({ compact }: { compact?: boolean }) {
+function NavLinks() {
   const style = { color: 'var(--ink2)', textDecoration: 'none', whiteSpace: 'nowrap' as const };
   return (
     <>
@@ -45,9 +43,6 @@ function NavLinks({ compact }: { compact?: boolean }) {
           </Link>
         ),
       )}
-      <a href={UNIVERSITIES_HREF} style={style}>
-        {compact ? 'Universities' : 'For universities'}
-      </a>
     </>
   );
 }
@@ -99,7 +94,7 @@ export function SiteHeader() {
         className="mx-auto mt-3 flex gap-5 overflow-x-auto md:hidden"
         style={{ maxWidth: 1080, font: '400 14px/1 var(--font-ui)', paddingBottom: 2 }}
       >
-        <NavLinks compact />
+        <NavLinks />
       </nav>
     </header>
   );
@@ -181,9 +176,6 @@ export function SiteFooter() {
         </div>
         <div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-3" style={{ font: '400 13.5px/1 var(--font-ui)' }}>
-            <a href={UNIVERSITIES_HREF} style={{ color: 'var(--accd)', textDecoration: 'none', fontWeight: 500 }}>
-              For universities
-            </a>
             {FOOTER_LINKS.map((link) => (
               <Link key={link.label} to={link.to} style={{ color: 'var(--ink2)', textDecoration: 'none' }}>
                 {link.label}
