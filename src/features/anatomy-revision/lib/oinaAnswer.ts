@@ -1,7 +1,7 @@
 import type { PromptKind } from '../types/question';
 import { ATTACHMENT_SYNONYMS, canonicalDigits, limbExplicitForm, limbOfValue, stripHeadPrefix, type Limb } from './oinaValues';
 import { swapFibularPeroneal } from './nameVariants';
-import { editDistance } from './answerMatching';
+import { editDistance, swapsAbductionAndAdduction } from './answerMatching';
 
 /**
  * Typed-answer grading for OINA questions (CR-018).
@@ -88,6 +88,7 @@ export function gradingTokens(value: string): string[] {
 function wordTokensMatch(expected: string, actual: string): boolean {
   if (expected === actual) return true;
   if (expected.length < 5 || actual.length < 5) return false;
+  if (swapsAbductionAndAdduction(expected, actual)) return false;
   return editDistance(expected, actual) <= 1;
 }
 

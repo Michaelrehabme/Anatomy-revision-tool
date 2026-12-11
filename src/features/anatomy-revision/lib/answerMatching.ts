@@ -80,6 +80,23 @@ export function editDistance(a: string, b: string, substitution = 1): number {
 }
 
 /**
+ * Abduction and adduction are one letter apart and opposite movements
+ * (student report, 10 Dec 2026: "Toe abduction" was marked right for plantar
+ * interossei, which adduct). Abductor and adductor hallucis, or pollicis,
+ * are likewise different muscles. So the one-letter slip is never forgiven
+ * between the two: true when one side says ab- where the other says ad-.
+ * A misspelling that is neither ("adbuction") is left to the usual rules.
+ */
+export function swapsAbductionAndAdduction(a: string, b: string): boolean {
+  const count = (value: string, prefix: 'ab' | 'ad') => (value.toLowerCase().match(new RegExp(`\\b${prefix}duct`, 'g')) ?? []).length;
+  const aAb = count(a, 'ab');
+  const aAd = count(a, 'ad');
+  const bAb = count(b, 'ab');
+  const bAd = count(b, 'ad');
+  return (aAb > bAb && bAd > aAd) || (aAd > bAd && bAb > aAb);
+}
+
+/**
  * How long a name has to be, in letters, before two slips are forgiven
  * rather than one (the owner's call, 8 Nov 2026, after "Interroseous
  * sacroiliac ligament" was marked wrong). A long Latin name is where a
@@ -128,6 +145,7 @@ export function isAnswerMatch(input: string, accepted: string[], maxDistance = 1
   const inputInAnyOrder = wordsInAnyOrder(normalizedInput);
   return accepted.some((candidate) => {
     const key = normalize(candidate);
+    if (swapsAbductionAndAdduction(normalizedInput, key)) return false;
     if (editDistance(normalizedInput, key) <= maxDistance || twoSlipsInLongWords(normalizedInput, key)) return true;
     const keyInAnyOrder = wordsInAnyOrder(key);
     if (editDistance(inputInAnyOrder, keyInAnyOrder) <= maxDistance || twoSlipsInLongWords(inputInAnyOrder, keyInAnyOrder)) return true;

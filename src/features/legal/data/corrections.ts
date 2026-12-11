@@ -30,6 +30,20 @@ export interface Correction {
 
 export const CORRECTIONS: readonly Correction[] = [
   {
+    date: '2026-12-11',
+    structure: 'Digiti minimi muscles of the hand and foot',
+    kind: 'Fact',
+    change: 'Actions now name the little toe or little finger ("Little toe abduction") instead of the toes or fingers as a whole, as the big toe and thumb already did.',
+    found: 'Student report',
+  },
+  {
+    date: '2026-12-11',
+    structure: 'Plantar interossei',
+    kind: 'Fact',
+    change: 'A typed "abduction" is no longer accepted for "adduction", or the other way round. The two were treated as a one-letter typo.',
+    found: 'Student report',
+  },
+  {
     date: '2026-11-13',
     structure: 'Annular ligament of the radius',
     kind: 'Picture',
