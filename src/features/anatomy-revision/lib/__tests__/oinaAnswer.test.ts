@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { acceptedVariantsFor, gradeTypedSlots, matchesSlot, normalizeForGrading } from '../oinaAnswer';
-import { conflictsWith, revealedSlotAnswer, stripHeadPrefix } from '../oinaValues';
+import { actionsConflict, conflictsWith, revealedSlotAnswer, stripHeadPrefix } from '../oinaValues';
 import { ALL_STRUCTURES } from '../../data/seed';
 import { isMuscle } from '../../types/structure';
 
@@ -336,5 +336,38 @@ describe('a site only one bone has, without the bone (student report, 13 Nov 202
     expect(gradeTypedSlots(['Subscapular fossa'], q.slots).allCorrect).toBe(true);
     expect(gradeTypedSlots(['Supscapular fossa'], q.slots).allCorrect).toBe(true);
     expect(gradeTypedSlots(['Supraspinous fossa'], q.slots).allCorrect).toBe(false);
+  });
+});
+
+describe('typed actions: abduction is never adduction (student report, 10 Dec 2026)', () => {
+  it('marks "Toe abduction" wrong for plantar interossei', () => {
+    expect(matchesSlot('Toe abduction', ['Toe adduction'])).toBe(false);
+    expect(matchesSlot('Toe adduction', ['Toe abduction'])).toBe(false);
+    expect(matchesSlot('Hip abduction', ['Hip adduction'])).toBe(false);
+  });
+
+  it('still forgives a typo in the right word', () => {
+    expect(matchesSlot('Toe adducton', ['Toe adduction'])).toBe(true);
+  });
+});
+
+describe('the little toe and little finger have their own actions (student report, 10 Dec 2026)', () => {
+  it('abductor digiti minimi (foot) abducts and flexes the little toe', () => {
+    const adm = ALL_STRUCTURES.find((s) => s.id === 'abductor-digiti-minimi-foot');
+    expect(adm && isMuscle(adm) ? adm.actions : []).toEqual(['little-toe-abduction', 'little-toe-flexion']);
+  });
+
+  it('no digiti minimi muscle is left with a whole-toe or whole-finger action', () => {
+    const minimi = ALL_STRUCTURES.filter((s) => s.id.includes('digiti-minimi') && isMuscle(s));
+    expect(minimi.length).toBe(7);
+    for (const m of minimi) {
+      if (!isMuscle(m)) continue;
+      for (const action of m.actions) expect(action).toMatch(/^little-(toe|finger)-/);
+    }
+  });
+
+  it('a little-toe action and its toe action are never offered against each other', () => {
+    expect(actionsConflict('little-toe-flexion', 'toe-flexion')).toBe(true);
+    expect(actionsConflict('little-toe-flexion', 'big-toe-flexion')).toBe(false);
   });
 });

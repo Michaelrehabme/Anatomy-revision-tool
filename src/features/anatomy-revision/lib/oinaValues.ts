@@ -334,6 +334,16 @@ export const EQUIVALENT_ACTION_GROUPS: string[][] = [
   ['toe-extension', 'big-toe-extension'],
   ['toe-abduction', 'big-toe-abduction'],
   ['toe-adduction', 'big-toe-adduction'],
+  // The little toe and little finger likewise (student report, 10 Dec 2026:
+  // abductor digiti minimi's "Toe abduction" "needs to be little toe"). Each
+  // is still one of its toes or fingers, so neither form is offered against
+  // the other. Big and little toe are different toes and never grouped.
+  ['toe-flexion', 'little-toe-flexion'],
+  ['toe-abduction', 'little-toe-abduction'],
+  ['finger-flexion', 'little-finger-flexion'],
+  ['finger-extension', 'little-finger-extension'],
+  ['finger-abduction', 'little-finger-abduction'],
+  ['finger-opposition', 'little-finger-opposition'],
 ];
 
 /** True when two action tags are the same tag, or interchangeable per the groups above. */

@@ -5,7 +5,7 @@
     "muscles": 122,
     "regions": 5,
     "groups": 44,
-    "actionTags": 68,
+    "actionTags": 73,
     "nerves": 44,
     "needsReview": 2
   },
@@ -4306,8 +4306,8 @@
         }
       ],
       "actions": [
-        "toe-abduction",
-        "toe-flexion"
+        "little-toe-abduction",
+        "little-toe-flexion"
       ],
       "actionText": "Abducts and flexes the little toe; inserts on the lateral side of base of proximal phalanx of 5th toe.",
       "clinical": null,
@@ -4556,7 +4556,7 @@
         }
       ],
       "actions": [
-        "toe-flexion"
+        "little-toe-flexion"
       ],
       "actionText": "Flexes the little toe; inserts on the base of proximal phalanx of 5th toe.",
       "clinical": null,
@@ -4604,7 +4604,7 @@
         }
       ],
       "actions": [
-        "toe-flexion"
+        "little-toe-flexion"
       ],
       "actionText": "Flexes the little toe; inserts on the lateral part of 5th metatarsal.",
       "clinical": null,
@@ -5330,7 +5330,7 @@
         }
       ],
       "actions": [
-        "finger-extension"
+        "little-finger-extension"
       ],
       "actionText": "Extends the little finger; inserts on the extensor expansion of digit 5.",
       "clinical": null,
@@ -5872,7 +5872,7 @@
         }
       ],
       "actions": [
-        "finger-abduction"
+        "little-finger-abduction"
       ],
       "actionText": "Abducts the little finger; inserts on the proximal phalanx of digit 5.",
       "clinical": null,
@@ -5920,7 +5920,7 @@
         }
       ],
       "actions": [
-        "finger-flexion"
+        "little-finger-flexion"
       ],
       "actionText": "Flexes the little finger.",
       "clinical": null,
@@ -5968,7 +5968,7 @@
         }
       ],
       "actions": [
-        "finger-opposition"
+        "little-finger-opposition"
       ],
       "actionText": "Opposes the little finger.",
       "clinical": null,
@@ -6185,26 +6185,20 @@
         "internal-intercostals"
       ],
       "finger-abduction": [
-        "abductor-digiti-minimi-hand",
         "dorsal-interossei-hand"
       ],
       "finger-adduction": [
         "palmar-interossei"
       ],
       "finger-extension": [
-        "extensor-digiti-minimi",
         "extensor-digitorum",
         "extensor-indicis",
         "lumbricals-hand"
       ],
       "finger-flexion": [
-        "flexor-digiti-minimi-brevis-hand",
         "flexor-digitorum-profundus",
         "flexor-digitorum-superficialis",
         "lumbricals-hand"
-      ],
-      "finger-opposition": [
-        "opponens-digiti-minimi-hand"
       ],
       "foot-eversion": [
         "peroneus-brevis",
@@ -6432,7 +6426,6 @@
         "opponens-pollicis"
       ],
       "toe-abduction": [
-        "abductor-digiti-minimi-foot",
         "dorsal-interossei-foot"
       ],
       "big-toe-abduction": [
@@ -6456,13 +6449,10 @@
         "extensor-hallucis-brevis"
       ],
       "toe-flexion": [
-        "abductor-digiti-minimi-foot",
         "dorsal-interossei-foot",
-        "flexor-digiti-minimi-brevis-foot",
         "flexor-digitorum-brevis",
         "flexor-digitorum-longus",
         "lumbricals-foot",
-        "opponens-digiti-minimi-foot",
         "plantar-interossei",
         "quadratus-plantae"
       ],
@@ -6510,6 +6500,26 @@
         "gemelli",
         "obturator-internus",
         "quadratus-femoris"
+      ],
+      "little-toe-abduction": [
+        "abductor-digiti-minimi-foot"
+      ],
+      "little-toe-flexion": [
+        "abductor-digiti-minimi-foot",
+        "flexor-digiti-minimi-brevis-foot",
+        "opponens-digiti-minimi-foot"
+      ],
+      "little-finger-extension": [
+        "extensor-digiti-minimi"
+      ],
+      "little-finger-abduction": [
+        "abductor-digiti-minimi-hand"
+      ],
+      "little-finger-flexion": [
+        "flexor-digiti-minimi-brevis-hand"
+      ],
+      "little-finger-opposition": [
+        "opponens-digiti-minimi-hand"
       ]
     },
     "byNerve": {

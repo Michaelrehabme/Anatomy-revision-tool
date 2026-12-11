@@ -82,3 +82,16 @@ describe('two slips in a long name', () => {
     expect(isAnswerMatch('interroseus', ['Interosseous'])).toBe(false);
   });
 });
+
+describe('abduction is never adduction (student report, 10 Dec 2026)', () => {
+  it('does not forgive the one letter between opposite movements or muscles', () => {
+    expect(isAnswerMatch('Adductor hallucis', ['Abductor Hallucis'])).toBe(false);
+    expect(isAnswerMatch('abductor pollicis', ['Adductor Pollicis'])).toBe(false);
+    expect(isAnswerMatch('toe abduction', ['Toe adduction'])).toBe(false);
+  });
+
+  it('still forgives an ordinary slip in either word', () => {
+    expect(isAnswerMatch('abducter hallucis', ['Abductor Hallucis'])).toBe(true);
+    expect(isAnswerMatch('adductor policis', ['Adductor Pollicis'])).toBe(true);
+  });
+});
