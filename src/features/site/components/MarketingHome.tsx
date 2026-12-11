@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { InstallStrip } from '../../pwa/InstallStrip';
 import { Link } from 'react-router-dom';
 import { CLAIM_HREF, CODE_OFFER, codeOfferOpen } from '../../billing/lib/codeOffer';
+import { QuestionLadderDemo } from './QuestionLadderDemo';
+import { SiteFooter, SiteHeader } from './SiteChrome';
+import { ABOUT_PATH, CONTACT } from '../data/siteLinks';
+import { DEMO_HIGHLIGHT } from './QuestionLadderDemo';
 
 /**
  * The public home page (CR-028): what the product is, and the shortest way in.
@@ -37,25 +41,7 @@ const PRICING = {
   annual: '£63.99',
 } as const;
 
-/**
- * `angle` is each muscle's PRIMARY frame (musclePlates.generated.ts), named
- * here rather than looked up so the landing page does not pull the plate list
- * in with it. marketingPanels.test.ts fails if a re-render moves or drops one.
- */
-export const PANELS = [
-  { letter: 'A', id: 'infraspinatus', name: 'Infraspinatus', angle: 210 },
-  { letter: 'B', id: 'supraspinatus', name: 'Supraspinatus', angle: 210 },
-  { letter: 'C', id: 'subscapularis', name: 'Subscapularis', angle: 0 },
-  { letter: 'D', id: 'deltoid', name: 'Deltoid', angle: 270 },
-] as const;
 
-/** The highlight plate a sample card shows. */
-export const panelSrc = (panel: (typeof PANELS)[number]) =>
-  `/anatomy/muscles/${panel.id}-a${String(panel.angle).padStart(3, '0')}-highlight.webp`;
-
-const ANSWER = 'B';
-
-const CONTACT = 'michael@rehabme.uk';
 
 function faqs(codeOpen: boolean) {
   return [
@@ -143,25 +129,6 @@ function PrimaryLink({ to, children, small }: { to: string; children: React.Reac
   );
 }
 
-function QuietLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return (
-    <Link
-      to={to}
-      style={{
-        font: '500 15px/1 var(--font-ui)',
-        padding: '13px 21px',
-        border: '1.2px solid var(--line-strong)',
-        color: 'var(--ink)',
-        textDecoration: 'none',
-        display: 'inline-block',
-        borderRadius: 3,
-      }}
-    >
-      {children}
-    </Link>
-  );
-}
-
 function CodeChip() {
   return (
     <span
@@ -181,147 +148,139 @@ function CodeChip() {
   );
 }
 
-/** Three steps from the home page to a first question, with the code. */
-function HowTheCodeWorks() {
-  const steps = [
-    ['Create an account', 'Use Google, or an email and password.'],
-    ['The code is applied for you', 'It is already typed in. Email sign-ups confirm their address first, and the code waits.'],
-    ['Start revising straight away', `Every region is open until ${CODE_OFFER.untilLabel}, so there is nothing to choose first. Nothing is charged when it ends.`],
-  ];
+
+/**
+ * The hero picture: a phone showing a typed question on a real plate. The
+ * plate is the demo muscle's own render (QuestionLadderDemo), so a re-render
+ * shows here too; the screen around it is drawn, not a screenshot.
+ */
+function PhonePreview() {
   return (
-    <aside className="rounded-[4px] p-6" style={{ background: 'var(--sf)' }} aria-labelledby="how-code">
-      <Eyebrow id="how-code">How the code works</Eyebrow>
-      <ol className="mt-4 flex flex-col gap-4" style={{ listStyle: 'none', padding: 0, margin: '16px 0 0' }}>
-        {steps.map(([title, detail], i) => (
-          <li key={title} className="grid gap-3.5" style={{ gridTemplateColumns: '34px minmax(0,1fr)' }}>
-            <span
-              aria-hidden
-              className="grid place-items-center"
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: '50%',
-                font: '600 15px/1 var(--font-display)',
-                color: 'var(--accd)',
-                border: '1.5px solid var(--acc)',
-                background: 'var(--pg)',
-              }}
-            >
-              {i + 1}
-            </span>
-            <div>
-              <div style={{ font: '600 16px/1.3 var(--font-ui)', color: 'var(--ink)' }}>{title}</div>
-              <div style={{ font: '400 14px/1.5 var(--font-ui)', color: 'var(--ink2)' }}>{detail}</div>
+    <div className="mx-auto hidden w-full md:block" style={{ maxWidth: 330 }} aria-hidden>
+      <div style={{ borderRadius: 34, padding: 10, background: 'var(--ink)', boxShadow: '0 24px 60px rgba(31,42,68,.28)' }}>
+        <div style={{ borderRadius: 26, overflow: 'hidden', background: 'var(--pg)' }}>
+          <div className="flex items-center justify-between px-4 pb-2 pt-4" style={{ font: '500 11px/1 var(--font-mono)', color: 'var(--ink3)' }}>
+            <span>TODAY · 7 / 20</span>
+            <span style={{ color: 'var(--accd)' }}>INTERMEDIATE</span>
+          </div>
+          <div className="mx-4" style={{ height: 4, borderRadius: 2, background: 'var(--line)' }}>
+            <div style={{ width: '35%', height: 4, borderRadius: 2, background: 'var(--acc)' }} />
+          </div>
+          <img src={DEMO_HIGHLIGHT} alt="" style={{ width: '100%', display: 'block', marginTop: 8 }} />
+          <div className="px-4 pb-5">
+            <div style={{ font: '500 16px/1.3 var(--font-display)', color: 'var(--ink)' }}>Name the muscle shown in blue.</div>
+            <div className="mt-1" style={{ font: '400 12.5px/1.4 var(--font-ui)', color: 'var(--ink3)' }}>Hint: starts with D, 7 letters.</div>
+            <div className="mt-3" style={{ font: '400 15px/1 var(--font-ui)', padding: '11px 10px', border: '1.2px solid var(--acc)', borderRadius: 3, color: 'var(--ink)' }}>
+              Delt
+              <span style={{ borderLeft: '1.5px solid var(--ink)', marginLeft: 1 }} />
             </div>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-4 pt-3.5" style={{ borderTop: '1px solid var(--line)', font: '400 13.5px/1.4 var(--font-ui)', color: 'var(--ink3)' }}>
-        About a minute with Google.
+            <div className="mt-2.5 text-center" style={{ font: '500 14px/1 var(--font-ui)', padding: '12px 0', background: 'var(--acc-fill)', color: 'var(--onacc)', borderRadius: 3 }}>
+              Check
+            </div>
+          </div>
+        </div>
       </div>
-    </aside>
+    </div>
   );
 }
 
-function SampleQuestion() {
-  const [picked, setPicked] = useState<string | null>(null);
-  const correct = picked === ANSWER;
+/** Each number here has a row in docs/CLAIMS.md, checked by validate-content. */
+const FIGURES = [
+  ['484', 'structures, neck to toes'],
+  ['122', 'muscles, each with a locate question'],
+  ['9', 'body areas'],
+  ['Every', 'fact linked to its source'],
+] as const;
 
+function Figures() {
   return (
-    <div className="mt-8 p-5" style={{ background: 'var(--sf)', boxShadow: 'var(--shadow-card)' }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Eyebrow>Locate · shoulder &amp; arm</Eyebrow>
-        <span style={{ font: '400 11px/1 var(--font-mono)', color: 'var(--ink3)' }}>Sample 1 / 1</span>
-      </div>
-
-      <p className="mt-3" style={{ font: '500 18px/1.35 var(--font-display)', color: 'var(--ink)', margin: '12px 0 0' }}>
-        Which panel shows supraspinatus?
-      </p>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {PANELS.map((panel) => {
-          const isAnswer = panel.letter === ANSWER;
-          const isPicked = picked === panel.letter;
-          // Once answered, the correct panel is always outlined — including
-          // when they got it wrong, because being shown the answer is the
-          // point of the question, not a consolation.
-          const outline = !picked
-            ? '1px solid var(--line)'
-            : isAnswer
-              ? '2.5px solid var(--acc)'
-              : isPicked
-                ? '2.5px solid var(--acc2)'
-                : '1px solid var(--line)';
-
-          return (
-            <button
-              key={panel.letter}
-              type="button"
-              onClick={() => setPicked(panel.letter)}
-              aria-label={`Panel ${panel.letter}`}
-              style={{
-                position: 'relative',
-                background: 'var(--pg)',
-                border: outline,
-                padding: 8,
-                cursor: picked ? 'default' : 'pointer',
-                opacity: picked && !isAnswer && !isPicked ? 0.5 : 1,
-              }}
-            >
-              <img
-                src={panelSrc(panel)}
-                alt=""
-                loading="lazy"
-                style={{ width: '100%', display: 'block' }}
-              />
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 6,
-                  left: 6,
-                  font: '500 11px/1 var(--font-mono)',
-                  color: 'var(--ink3)',
-                }}
-              >
-                {panel.letter}
-              </span>
-              {picked && (isAnswer || isPicked) && (
-                <span
-                  className="mt-1 block"
-                  style={{
-                    font: '500 11px/1.3 var(--font-mono)',
-                    color: isAnswer ? 'var(--accd)' : 'var(--acc2d)',
-                  }}
-                >
-                  {panel.name}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {picked && (
-        <div className="mt-4" role="status">
-          <div style={{ font: `500 15px/1.4 var(--font-ui)`, color: correct ? 'var(--accd)' : 'var(--acc2d)' }}>
-            {correct ? 'Correct.' : 'Not quite — B is supraspinatus.'}
+    <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', background: 'var(--sf)' }}>
+      <dl className="mx-auto grid grid-cols-2 gap-6 px-6 py-8 md:grid-cols-4" style={{ maxWidth: 1080, margin: '0 auto' }}>
+        {FIGURES.map(([n, label]) => (
+          <div key={label}>
+            <dt style={{ font: '500 32px/1 var(--font-display)', color: 'var(--ink)', letterSpacing: '-.02em' }}>{n}</dt>
+            <dd className="mt-1.5" style={{ font: '400 14px/1.4 var(--font-ui)', color: 'var(--ink2)', margin: '6px 0 0' }}>
+              {label}
+            </dd>
           </div>
-          <div className="mt-1.5" style={{ font: '400 14px/1.6 var(--font-ui)', color: 'var(--ink2)' }}>
-            {correct
-              ? 'In the app this now comes back in nine days rather than tomorrow.'
-              : 'In the app you would see this one again this evening, and the ones you know would move further away.'}
-          </div>
-          <button
-            type="button"
-            onClick={() => setPicked(null)}
-            className="mt-3"
-            style={{ font: '400 13px/1 var(--font-ui)', color: 'var(--ink3)' }}
-          >
-            Try again
-          </button>
-        </div>
-      )}
+        ))}
+      </dl>
     </div>
+  );
+}
+
+const FEATURE_ICONS: Record<string, React.ReactNode> = {
+  today: <path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" />,
+  ladder: <path d="M5 19h4v-4h4v-4h4V7h2" />,
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" />
+    </>
+  ),
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
+  offline: <path d="M7 3h10v18H7zM11 18h2" />,
+  source: <path d="M6 3h9l3 3v15H6zM9 10h6M9 14h6" />,
+};
+
+const FEATURES = [
+  ['today', 'Questions picked for you', 'Open the app and today’s set is ready: new structures mixed with the ones you are about to forget.'],
+  ['ladder', 'Gets harder as you learn', 'From picking out the right picture to typing the name from memory, one structure at a time.'],
+  ['target', 'Real 3D renders', 'Find muscles and landmarks on anatomical pictures you can turn, the way you would on a person.'],
+  ['chart', 'See your weak spots', 'Mastery for every structure and area, and a weekly focus on what you keep getting wrong.'],
+  ['offline', 'Phone or laptop, even offline', 'Twenty questions between gym sets or on the bus. Progress syncs when you are back online.'],
+  ['source', 'Every fact sourced', 'Each answer links to the textbook or paper it came from, and corrections are published.'],
+] as const;
+
+function Features() {
+  return (
+    <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 md:grid-cols-3">
+      {FEATURES.map(([icon, title, body]) => (
+        <div key={title}>
+          <span
+            className="grid place-items-center"
+            style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--accs)', color: 'var(--accd)' }}
+            aria-hidden
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              {FEATURE_ICONS[icon]}
+            </svg>
+          </span>
+          <div className="mt-3" style={{ font: '600 16px/1.3 var(--font-ui)', color: 'var(--ink)' }}>{title}</div>
+          <p className="mt-1" style={{ font: '400 14.5px/1.55 var(--font-ui)', color: 'var(--ink2)', margin: '4px 0 0' }}>{body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FounderStrip() {
+  return (
+    <Section id="founder">
+      <div className="grid items-center gap-6 md:grid-cols-[160px_minmax(0,1fr)] md:gap-10">
+        <img
+          src="/about/founder-head.webp"
+          alt="Michael, the founder of LocusMSK, in his Salford sport rehabilitation shirt"
+          width={160}
+          height={160}
+          loading="lazy"
+          style={{ borderRadius: '50%', display: 'block' }}
+        />
+        <div>
+          <Eyebrow>Why it exists</Eyebrow>
+          <p className="mt-3" style={{ font: '500 clamp(20px, 2.6vw, 26px)/1.35 var(--font-display)', color: 'var(--ink)', margin: '12px 0 0', maxWidth: 680 }}>
+            “I’m a sport rehab student. I built LocusMSK because the resources I found either cost too much or never tested me,
+            and I wanted revision I could do between gym sets.”
+          </p>
+          <p className="mt-3" style={{ font: '400 14.5px/1.5 var(--font-ui)', color: 'var(--ink2)' }}>
+            Michael, founder · Sport Rehabilitation, University of Salford ·{' '}
+            <Link to={ABOUT_PATH} style={{ color: 'var(--accd)' }}>
+              Read the story
+            </Link>
+          </p>
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -348,57 +307,35 @@ export function MarketingHome() {
         </div>
       )}
 
-      <header className="px-6 py-5">
-        <div className="mx-auto flex items-center justify-between gap-4" style={{ maxWidth: 1080 }}>
-          <span className="flex items-center gap-2.5">
-            <img src="/favicon.svg" alt="" width={26} height={26} />
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 19, color: 'var(--ink)' }}>
-              Locus<em style={{ fontWeight: 400 }}>MSK</em>
-            </span>
-          </span>
-          <nav className="flex items-center gap-5" style={{ font: '400 14.5px/1 var(--font-ui)' }}>
-            {/* The account step is the first thing onboarding shows a visitor. */}
-            <Link to="/onboarding" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Sign in</Link>
-            <PrimaryLink to={codeOpen ? CLAIM_HREF : '/onboarding'} small>Start free</PrimaryLink>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="px-6 pb-12 pt-8 md:pb-16 md:pt-14">
-        <div
-          className={`mx-auto grid items-center gap-10 ${codeOpen ? 'md:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] md:gap-12' : ''}`}
-          style={{ maxWidth: 1080 }}
-        >
+        <div className="mx-auto grid items-center gap-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] md:gap-12" style={{ maxWidth: 1080 }}>
           <div>
-            <Eyebrow>Musculoskeletal anatomy revision</Eyebrow>
+            <Eyebrow>For sport rehab, sports therapy and physio students</Eyebrow>
             <h1
               className="mt-3"
               style={{
                 fontFamily: 'var(--font-display)',
                 fontWeight: 500,
-                fontSize: 'clamp(36px, 6vw, 60px)',
+                fontSize: 'clamp(36px, 6vw, 58px)',
                 letterSpacing: '-.03em',
                 lineHeight: 1.04,
                 margin: 0,
                 color: 'var(--ink)',
-                maxWidth: 780,
+                maxWidth: 640,
               }}
             >
-              Learn every muscle by where it lives.
+              MSK anatomy, ten minutes a day.
             </h1>
-            <p className="mt-4" style={{ font: '400 17.5px/1.6 var(--font-ui)', color: 'var(--ink2)', maxWidth: 560 }}>
-              Answer questions on real anatomical pictures, and the app decides what you see again tomorrow. It covers
-              muscles, bones, landmarks, joints and ligaments, region by region.
+            <p className="mt-4" style={{ font: '400 17.5px/1.6 var(--font-ui)', color: 'var(--ink2)', maxWidth: 540 }}>
+              Open the app and your questions are ready. They get harder as you learn, and the ones you are about to forget come
+              back first. Muscles, bones, landmarks, joints and ligaments, with every fact sourced.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              {codeOpen ? (
-                <>
-                  <PrimaryLink to={CLAIM_HREF}>Claim free access</PrimaryLink>
-                  <QuietLink to="/onboarding">Start free with one area</QuietLink>
-                </>
-              ) : (
-                <PrimaryLink to="/onboarding">Start free</PrimaryLink>
-              )}
+              <PrimaryLink to={codeOpen ? CLAIM_HREF : '/onboarding'}>
+                {codeOpen ? `Start free: everything open until ${CODE_OFFER.untilLabel}` : 'Start free'}
+              </PrimaryLink>
             </div>
             <p className="mt-4" style={{ font: '400 13.5px/1.5 var(--font-ui)', color: 'var(--ink3)' }}>
               No card needed. Or{' '}
@@ -406,27 +343,32 @@ export function MarketingHome() {
             </p>
             <InstallStrip variant="landing" className="mt-6" />
           </div>
-          {codeOpen && <HowTheCodeWorks />}
+          <PhonePreview />
         </div>
       </section>
 
+      <Figures />
+
+      <Section id="question-types">
+        <Eyebrow>Every question type</Eyebrow>
+        <Heading>Try them all, and see how they get harder.</Heading>
+        <p className="mt-3" style={{ font: '400 16px/1.6 var(--font-ui)', color: 'var(--ink2)', maxWidth: 640 }}>
+          One muscle, from the first time you meet it to knowing it cold. These are the app’s own pictures and marking.
+        </p>
+        <QuestionLadderDemo />
+      </Section>
+
       <div style={{ borderTop: '1px solid var(--line)' }} />
 
-      <Section id="question">
-        <Eyebrow>A real question</Eyebrow>
-        <Heading>Try one now. No sign-up needed.</Heading>
-        <p className="mt-3" style={{ font: '400 16px/1.6 var(--font-ui)', color: 'var(--ink2)', maxWidth: 620 }}>
-          These are the pictures the app uses, with the labels hidden.
-        </p>
-        <SampleQuestion />
-        <p className="mt-6" style={{ font: '400 14px/1.5 var(--font-ui)', color: 'var(--ink2)' }}>
-          Want more?{' '}
-          <Link to="/try" style={{ color: 'var(--accd)' }}>
-            Try ten questions
-          </Link>
-          , still with no account.
-        </p>
+      <Section id="features">
+        <Eyebrow>What you get</Eyebrow>
+        <Heading>Built for how you actually revise.</Heading>
+        <Features />
       </Section>
+
+      <div style={{ borderTop: '1px solid var(--line)' }} />
+
+      <FounderStrip />
 
       <div style={{ borderTop: '1px solid var(--line)' }} />
 
@@ -479,32 +421,7 @@ export function MarketingHome() {
         </p>
       </Section>
 
-      <footer className="px-6 py-8" style={{ borderTop: '1px solid var(--line)', background: 'var(--sf)' }}>
-        <div className="mx-auto flex flex-wrap items-center justify-between gap-4" style={{ maxWidth: 1080 }}>
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 16, color: 'var(--ink)' }}>
-              Locus<em style={{ fontWeight: 400 }}>MSK</em>
-            </div>
-            <div style={{ font: '400 12.5px/1.4 var(--font-ui)', color: 'var(--ink3)' }}>
-              Musculoskeletal anatomy revision
-            </div>
-          </div>
-          <nav className="flex flex-wrap gap-x-5 gap-y-2" style={{ font: '400 13px/1 var(--font-ui)' }}>
-            {/* The cohort pitch used to be a whole section; a course lead finds it here. */}
-            <a href={`mailto:${CONTACT}?subject=LocusMSK for universities`} style={{ color: 'var(--accd)', textDecoration: 'none', fontWeight: 500 }}>
-              For universities
-            </a>
-            <Link to="/pricing" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Pricing</Link>
-            <Link to="/privacy" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Privacy</Link>
-            <Link to="/terms" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Terms</Link>
-            <Link to="/accessibility" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Accessibility</Link>
-            <Link to="/refunds" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Refunds</Link>
-            <Link to="/attributions" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Attributions</Link>
-            <Link to="/sources" style={{ color: 'var(--ink2)', textDecoration: 'none' }}>Sources</Link>
-          </nav>
-          <div style={{ font: '400 12px/1 var(--font-mono)', color: 'var(--ink3)' }}>© 2026 LocusMSK</div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
