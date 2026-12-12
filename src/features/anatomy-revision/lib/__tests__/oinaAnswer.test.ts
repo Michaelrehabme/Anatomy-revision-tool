@@ -371,3 +371,13 @@ describe('the little toe and little finger have their own actions (student repor
     expect(actionsConflict('little-toe-flexion', 'big-toe-flexion')).toBe(false);
   });
 });
+
+describe('the iliotibial band by its short names (student report, 11 Dec 2026)', () => {
+  const raw = "Iliotibial band (inserting into the lateral tibial condyle — Gerdy's tubercle)";
+  it('accepts "IT band" and "ITB" for tensor fasciae latae', () => {
+    const accepted = acceptedVariantsFor('insertion', raw);
+    expect(matchesSlot('IT band', accepted)).toBe(true);
+    expect(matchesSlot('ITB', accepted)).toBe(true);
+    expect(matchesSlot('the IT band', accepted)).toBe(true);
+  });
+});
