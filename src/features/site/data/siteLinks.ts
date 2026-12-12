@@ -19,13 +19,14 @@ export function signUpHref(now: number = Date.now()): string {
 export const ABOUT_PATH = '/about';
 
 /**
- * TO CONFIRM WITH RORY BEFORE THIS SHIPS: the handles below are placeholders
- * (December 2026 draft). A link to somebody else's account is worse than no
- * link, so check each one opens the LocusMSK account.
+ * The founder's own accounts (Rory, 12 Dec 2026): Instagram and TikTok are
+ * nearys_sportrehab. LINKEDIN IS STILL A PLACEHOLDER: swap in the founder's
+ * profile URL before this ships. A link to somebody else's account is worse
+ * than no link.
  */
 export const SOCIALS = [
-  { name: 'Instagram', href: 'https://www.instagram.com/locusmsk/' },
-  { name: 'TikTok', href: 'https://www.tiktok.com/@locusmsk' },
+  { name: 'Instagram', href: 'https://www.instagram.com/nearys_sportrehab/' },
+  { name: 'TikTok', href: 'https://www.tiktok.com/@nearys_sportrehab' },
   { name: 'LinkedIn', href: 'https://www.linkedin.com/company/locusmsk/' },
 ] as const;
 
