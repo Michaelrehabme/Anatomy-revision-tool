@@ -20,14 +20,12 @@ export const ABOUT_PATH = '/about';
 
 /**
  * The founder's own accounts (Rory, 12 Dec 2026): Instagram and TikTok are
- * nearys_sportrehab. LINKEDIN IS STILL A PLACEHOLDER: swap in the founder's
- * profile URL before this ships. A link to somebody else's account is worse
- * than no link.
+ * nearys_sportrehab; LinkedIn is his personal profile.
  */
 export const SOCIALS = [
   { name: 'Instagram', href: 'https://www.instagram.com/nearys_sportrehab/' },
   { name: 'TikTok', href: 'https://www.tiktok.com/@nearys_sportrehab' },
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/locusmsk/' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/michael-neary-2459a2260/' },
 ] as const;
 
 export type SocialName = (typeof SOCIALS)[number]['name'];
