@@ -28,6 +28,7 @@ const h2 = {
 } as const;
 
 const REASONS = [
+  ['I’m a student too', 'I sit the same exams and go on the same placements as the people using it, so I know what actually helps and what gets ignored. Every feature started as something I or a coursemate needed.'],
   ['The good resources cost too much', 'The best-known anatomy platforms are priced for medical students, and the free ones are a scattered mix of decks and videos with no plan behind them.'],
   ['Atlases show you, but never test you', 'Looking at a labelled picture feels like learning until the exam asks you to find it. I wanted every picture to be a question.'],
   ['I hate writing notes', 'I would rather spend ten minutes answering questions than an hour copying out origins and insertions.'],

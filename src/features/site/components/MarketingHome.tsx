@@ -270,7 +270,8 @@ function FounderStrip() {
           <Eyebrow>Why it exists</Eyebrow>
           <p className="mt-3" style={{ font: '500 clamp(20px, 2.6vw, 26px)/1.35 var(--font-display)', color: 'var(--ink)', margin: '12px 0 0', maxWidth: 680 }}>
             “I’m a sport rehab student. I built LocusMSK because the resources I found either cost too much or never tested me,
-            and I wanted revision I could do between gym sets.”
+            and I wanted revision I could do between gym sets. I’m revising for the same exams as you, so I know what students
+            actually need.”
           </p>
           <p className="mt-3" style={{ font: '400 14.5px/1.5 var(--font-ui)', color: 'var(--ink2)' }}>
             Michael, founder · Sport Rehabilitation, University of Salford ·{' '}
