@@ -29,3 +29,9 @@ export const SOCIALS = [
 ] as const;
 
 export type SocialName = (typeof SOCIALS)[number]['name'];
+
+/**
+ * The Instagram post shown on the home page, picked by hand (Rory, 12 Dec 2026).
+ * Paste the post's link here to change it; empty shows the Follow button alone.
+ */
+export const INSTAGRAM_POST: string = 'https://www.instagram.com/p/Dg7o5nfiN8C/';

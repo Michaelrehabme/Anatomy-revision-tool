@@ -1,4 +1,5 @@
 import { useTrackStep } from '../../feedback/useTrackStep';
+import { InstagramStrip } from './InstagramStrip';
 import { useState } from 'react';
 import { InstallStrip } from '../../pwa/InstallStrip';
 import { Link } from 'react-router-dom';
@@ -57,6 +58,10 @@ function faqs(codeOpen: boolean) {
     {
       q: 'Which courses is it for?',
       a: 'Any course that teaches the musculoskeletal syllabus: physiotherapy, sports therapy, sport rehabilitation, osteopathy, chiropractic and medicine. It covers 122 muscles across nine regions, plus the bones, landmarks, joints and ligaments.',
+    },
+    {
+      q: 'Is there a discount for studying with friends?',
+      a: 'Yes. Sign up as a group of 5 and you each get 20% off; a group of 10 gets 30% off. Message @nearys_sportrehab on Instagram for your group’s code.',
     },
     {
       q: 'Does it work offline?',
@@ -370,6 +375,16 @@ export function MarketingHome() {
       <div style={{ borderTop: '1px solid var(--line)' }} />
 
       <FounderStrip />
+
+      <div style={{ borderTop: '1px solid var(--line)' }} />
+
+      <Section id="instagram">
+        <Eyebrow>On Instagram</Eyebrow>
+        <Heading>Anatomy quizzes and massage tips.</Heading>
+        <div className="mt-6">
+          <InstagramStrip />
+        </div>
+      </Section>
 
       <div style={{ borderTop: '1px solid var(--line)' }} />
 

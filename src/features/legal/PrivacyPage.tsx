@@ -75,7 +75,7 @@ export function PrivacyPage() {
   }, []);
 
   return (
-    <LegalLayout title="Privacy policy" updated="30 October 2026">
+    <LegalLayout title="Privacy policy" updated="14 December 2026">
       <p className="mt-4" style={legalProse}>
         LocusMSK is an anatomy revision app for musculoskeletal students. This policy explains what it collects, why,
         how long it keeps it, and what you can do about it.
@@ -326,8 +326,17 @@ export function PrivacyPage() {
           Clearing your browser&rsquo;s data for this site removes all of it.
         </p>
         <p>
-          The checkout is the one exception: when you open it, Paddle&rsquo;s checkout loads and may set the cookies it
+          The checkout is an exception: when you open it, Paddle&rsquo;s checkout loads and may set the cookies it
           needs to take a payment safely. Nothing of Paddle&rsquo;s loads until you choose to buy.
+        </p>
+        <p>
+          The home page can show a post from the founder&rsquo;s Instagram account. It stays a placeholder until you tap &ldquo;Show the
+          post&rdquo;; only then does Instagram&rsquo;s embed load, and Instagram (Meta) may set its own cookies,
+          under{' '}
+          <a href="https://privacycenter.instagram.com/policy" target="_blank" rel="noreferrer noopener" style={{ color: 'var(--accd)' }}>
+            Instagram&rsquo;s privacy policy
+          </a>
+          .
         </p>
       </Section>
 
