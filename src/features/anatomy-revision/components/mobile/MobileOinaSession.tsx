@@ -12,6 +12,7 @@ import { BottomSheet } from '../shared/BottomSheet';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import type { OinaAnswerParams } from '../OinaSession/OinaSelectSession';
 import { revealedSlotAnswer } from '../../lib/oinaValues';
+import { slotEnterHandler, slotEnterKeyHint } from '../shared/slotEnter';
 
 interface MobileOinaSessionProps {
   question: OinaQuestion;
@@ -223,6 +224,13 @@ function MobileOinaTyped({
 
   const result = gradeTypedSlots(inputs, question.slots);
 
+  const handleCheck = () => {
+    if (checked) return;
+    setChecked(true);
+    notePendingAnswer(question.id, typedAnswer());
+    if (examMode) submit();
+  };
+
   const typedAnswer = () => inputs.map((v) => v.trim()).filter(Boolean).join(', ') || '(no answer)';
 
   const submit = (confidence?: Confidence) => {
@@ -269,6 +277,8 @@ function MobileOinaTyped({
                   onChange={(e) => !checked && setInputs((prev) => prev.map((v, i) => (i === index ? e.target.value : v)))}
                   disabled={checked}
                   autoComplete="off"
+                  enterKeyHint={slotEnterKeyHint(index, question.slots.length)}
+                  onKeyDown={slotEnterHandler(question.id, index, question.slots.length, handleCheck)}
                   className="mt-1.5 w-full rounded-[3px] px-4 disabled:cursor-default"
                   style={{
                     minHeight: 52,
@@ -292,11 +302,7 @@ function MobileOinaTyped({
         {!checked && (
           <button
             type="button"
-            onClick={() => {
-              setChecked(true);
-              notePendingAnswer(question.id, typedAnswer());
-              if (examMode) submit();
-            }}
+            onClick={handleCheck}
             className="mt-6 w-full rounded-[3px] border-0"
             style={primaryButton}
           >

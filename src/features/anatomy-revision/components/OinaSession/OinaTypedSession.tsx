@@ -11,6 +11,7 @@ import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import type { OinaAnswerParams } from './OinaSelectSession';
 import { DesktopQuestionLayout, GlanceFacts, StageWords } from '../shared/DesktopQuestionLayout';
 import { revealedSlotAnswer } from '../../lib/oinaValues';
+import { slotEnterHandler, slotEnterKeyHint } from '../shared/slotEnter';
 
 interface OinaTypedSessionProps {
   question: OinaTypedQuestion;
@@ -50,6 +51,7 @@ export function OinaTypedSession({ question, onAnswer, onNext, examMode }: OinaT
   };
 
   const handleCheck = () => {
+    if (checked) return;
     setChecked(true);
     notePendingAnswer(question.id, answerStrings().selectedAnswer);
     if (examMode) submit();
@@ -94,6 +96,8 @@ export function OinaTypedSession({ question, onAnswer, onNext, examMode }: OinaT
                     disabled={checked}
                     autoComplete="off"
                     autoFocus={index === 0}
+                    enterKeyHint={slotEnterKeyHint(index, question.slots.length)}
+                    onKeyDown={slotEnterHandler(question.id, index, question.slots.length, handleCheck)}
                     className="mt-2 w-full rounded-[3px] px-5 disabled:cursor-default"
                     style={{
                       minHeight: 58,
