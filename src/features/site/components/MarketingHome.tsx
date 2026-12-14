@@ -61,7 +61,7 @@ function faqs(codeOpen: boolean) {
     },
     {
       q: 'Is there a discount for studying with friends?',
-      a: 'Yes. Sign up as a group of 5 and you each get 20% off; a group of 10 gets 30% off. Message @nearys_sportrehab on Instagram for your group’s code.',
+      a: 'Yes. Sign up as a group of 5 and you each get 15% off; a group of 10 gets 25% off. Message @nearys_sportrehab on Instagram for your group’s code.',
     },
     {
       q: 'Does it work offline?',
