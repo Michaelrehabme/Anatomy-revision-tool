@@ -17,7 +17,10 @@ let reachable = true;
 /** When set, a save does not land until this resolves: a write still on its way to the account. */
 let inFlight: Promise<void> | null = null;
 const saves: { area: string; switches: number }[] = [];
-const SERVER_NOW = '2026-10-05T12:00:00.000Z';
+// A minute ago, not a fixed date: the 30-day wait runs on the real clock, and
+// a fixed 5 October made "can switch" come true from 4 November on, failing
+// the test below for a reason that was never in the app (app review, 4 Dec 2026).
+const SERVER_NOW = new Date(Date.now() - 60_000).toISOString();
 
 vi.mock('../../data/entitlementRepository', () => ({
   readAccess: async (): Promise<StoredAccess> => {

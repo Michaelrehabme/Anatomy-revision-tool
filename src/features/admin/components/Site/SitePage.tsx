@@ -89,8 +89,8 @@ export function SitePage() {
       </section>
 
       <p className="mt-5" style={{ font: '400 12.5px/1.6 var(--font-ui)', color: 'var(--ink3)' }}>
-        Paid plans are not open yet, so the pricing tiers invite people to register interest rather than to pay. The
-        institution section needs nothing further — cohort pricing is a conversation.
+        The pricing tiers link to /pricing, where a student can subscribe. The institution section needs nothing
+        further — cohort pricing is a conversation.
       </p>
     </div>
   );

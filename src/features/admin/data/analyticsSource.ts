@@ -45,7 +45,9 @@ import type {
  * directly.
  */
 
-export const DEFAULT_MAX_ATTEMPTS = 20000;
+// 10,000 is also the most Firestore returns for one query, and each document
+// is a billed read: a load of this page costs up to this many reads.
+export const DEFAULT_MAX_ATTEMPTS = 10_000;
 const SESSION_SUMMARIES_PER_USER = 500;
 
 export interface AnalyticsSource {
