@@ -67,7 +67,7 @@ describe('a locate question answered in words, with the credit switched off', ()
     expect(facts[0]).toMatchObject({ structureId: 'acromion', promptKind: 'described-region', attemptsTotal: 1, attemptsCorrect: 1 });
   });
 
-  it("a tap on the same question is still a locate, on the structure's row", async () => {
+  it('a tap on the same question is still a locate, on the tap row', async () => {
     const repository = createMemoryRepository();
     const { result } = renderHook(() => useRevisionSession(repository, 'user-1'));
     act(() => result.current.start([locate], { types: ['locate'], mode: 'practice' }));
@@ -75,7 +75,7 @@ describe('a locate question answered in words, with the credit switched off', ()
       await result.current.submitAnswer({ questionId: locate.id, structureId: 'acromion', correct: true, confidence: 'medium', accuracy: 9 });
     });
     expect((await repository.getMasteryForStructure('user-1', 'acromion'))?.attemptsTotal).toBe(1);
-    expect(await repository.listFactMastery('user-1')).toEqual([]);
+    expect((await repository.listFactMastery('user-1')).map((f) => f.promptKind)).toEqual(['locate']);
   });
 
   it('earns multiple-choice XP, not locate XP, and does not count as having used the locate format', async () => {

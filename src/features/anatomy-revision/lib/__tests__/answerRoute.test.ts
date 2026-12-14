@@ -36,7 +36,7 @@ describe('what an answer is recorded and credited as', () => {
   it('so by default it moves the row a tap moves, and never the naming ladder', () => {
     const { credited } = askedAs(locate, 'described-region');
     expect(skillOf(credited.type, credited.promptKind)).toBe(skillOf(locate.type, locate.promptKind));
-    expect(skillOf(credited.type, credited.promptKind)).toBe('identify');
+    expect(skillOf(credited.type, credited.promptKind)).toBe('locate');
     // Locate is outside the naming ladder, so words cannot promote a structure to typed answers.
     expect(rungOfQuestion(credited.type, undefined, credited.promptKind)).toBeNull();
   });

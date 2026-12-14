@@ -46,7 +46,18 @@ describe('buildReviewQueue', () => {
       NOW,
     );
     expect(due).toEqual([]);
-    expect(forward.map((i) => i.structureId)).toEqual(['supraspinatus']);
+    // Its name, and its taps, which have no row of their own yet and so ride with the name.
+    expect(forward.map((i) => `${i.structureId}|${i.kind}`)).toEqual(['supraspinatus|identify', 'supraspinatus|locate']);
+  });
+
+  it('reads taps with no row of their own as due with the name, until the first tap gives them one (14 Dec 2026)', () => {
+    const mastery = [
+      naming('deltoid', { dueAt: inDays(-1), intervalDays: 2 }),
+      naming('supraspinatus', { dueAt: inDays(-1), intervalDays: 2 }),
+    ];
+    const facts = [fact('supraspinatus', 'locate', { dueAt: inDays(9), intervalDays: 10, typed: false, bare: false, streak: 2 })];
+    const { due } = buildReviewQueue(mastery, facts, ELIGIBLE, NOW);
+    expect(due.map((i) => `${i.structureId}|${i.kind}`).sort()).toEqual(['deltoid|identify', 'deltoid|locate', 'supraspinatus|identify']);
   });
 
   it('leaves out structures the account cannot reach', () => {
@@ -72,7 +83,8 @@ describe('spreadReviewItems (New set)', () => {
     expect(due[0].structureId).toBe('deltoid'); // oldest-first: Keep going stays on it
     const spread = spreadReviewItems([...due, ...forward], mastery, facts);
     expect(spread[0].structureId).toBe('supraspinatus');
-    expect(spread.map((i) => i.due)).toEqual([true, true, true, false]); // due still before pulled-forward
+    // (each naming item brings its taps, which have no row of their own here)
+    expect(spread.map((i) => i.due)).toEqual([true, true, true, true, true, false]); // due still before pulled-forward
     expect(spread).toHaveLength(due.length + forward.length);
   });
 });

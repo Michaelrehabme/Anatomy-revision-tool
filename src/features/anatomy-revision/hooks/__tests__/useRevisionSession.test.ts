@@ -461,13 +461,15 @@ describe('a locate question answered in words', () => {
     expect(attempt.hitDistance).toBeUndefined();
   });
 
-  it("moves the structure's own row — the one a tap moves — and writes no row of its own", async () => {
+  it("moves the row a tap moves — the tap row — and writes no described-region row of its own", async () => {
     const repository = createMemoryRepository();
     await answer(repository, inWords);
     const row = await repository.getMasteryForStructure('user-1', 'acromion');
+    // A first answer is also how the structure is met, so naming is started too.
     expect(row).toMatchObject({ attemptsTotal: 1, attemptsCorrect: 1 });
-    // No second schedule for the forecast to count and session building to ignore.
-    expect(await repository.listFactMastery('user-1')).toEqual([]);
+    const facts = await repository.listFactMastery('user-1');
+    expect(facts.map((f) => f.promptKind)).toEqual(['locate']);
+    expect(facts[0]).toMatchObject({ attemptsTotal: 1, attemptsCorrect: 1 });
   });
 
   it('is credited and re-asked exactly as a tap would be: the same streak, interval and rung', async () => {
@@ -504,7 +506,18 @@ describe('a locate question answered in words', () => {
     expect(attempt.questionType).toBe('locate');
     expect(attempt.promptKind).toBe('identify');
     expect((await repository.getMasteryForStructure('user-1', 'acromion'))?.attemptsTotal).toBe(1);
-    expect(await repository.listFactMastery('user-1')).toEqual([]);
+    expect((await repository.listFactMastery('user-1')).map((f) => f.promptKind)).toEqual(['locate']);
+  });
+
+  it('once the structure has been met, a tap moves only its own row (owner, 14 Dec 2026)', async () => {
+    const repository = createMemoryRepository();
+    await answer(repository, byTap);
+    const namingBefore = (await repository.getMasteryForStructure('user-1', 'acromion'))!;
+    await answer(repository, byTap);
+    await answer(repository, byTap);
+    expect(await repository.getMasteryForStructure('user-1', 'acromion')).toEqual(namingBefore);
+    const [tapRow] = await repository.listFactMastery('user-1');
+    expect(tapRow).toMatchObject({ promptKind: 'locate', attemptsTotal: 3, streak: 3 });
   });
 
   it('earns what a tap earns, and counts as having used the locate format', async () => {

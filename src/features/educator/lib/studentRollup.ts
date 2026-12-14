@@ -204,8 +204,11 @@ export function replayMastery(userId: string, attempts: readonly UserAttempt[]):
       if (!existing) rows.set(a.structureId, markSeen(a.structureId, userId, at));
       continue;
     }
-    // Only naming answers move this row; facts have their own (2 Oct 2026).
-    if (skillOf(a.questionType, a.promptKind) !== 'identify') continue;
+    // Only naming answers move this row; facts have their own (2 Oct 2026),
+    // and so do taps (14 Dec 2026), except the first answer of all, which is
+    // how a structure is met (hooks/useRevisionSession.ts).
+    const skill = skillOf(a.questionType, a.promptKind);
+    if (skill !== 'identify' && !(skill === 'locate' && !(existing && existing.attemptsTotal > 0))) continue;
     rows.set(
       a.structureId,
       updateMasteryAfterAttempt(

@@ -75,6 +75,7 @@ export const SKILL_LABELS: Partial<Record<SkillKind, string>> = {
   'blood-supply-assisting': 'Other arteries',
   'blood-supply-rating': 'How rich its supply is',
   'described-region': 'Where it sits, in words',
+  locate: 'Tap to locate',
 };
 
 export function skillLabel(kind: SkillKind): string {
