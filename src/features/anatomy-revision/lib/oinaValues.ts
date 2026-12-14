@@ -85,7 +85,9 @@ export const ATTACHMENT_SYNONYMS: { when: RegExp; accept: string[] }[] = [
   },
   {
     when: /iliotibial (band|tract)/i,
-    accept: ['iliotibial band', 'iliotibial tract'],
+    // "IT band" and "ITB" are how it is said in clinic and lectures (student
+    // report, 11 Dec 2026: "IT band" marked wrong for TFL's insertion).
+    accept: ['iliotibial band', 'iliotibial tract', 'IT band', 'IT tract', 'ITB'],
   },
   {
     when: /bicipital aponeurosis|lacertus fibrosus/i,
