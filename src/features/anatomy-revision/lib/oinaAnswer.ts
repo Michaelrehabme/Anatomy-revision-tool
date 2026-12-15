@@ -73,7 +73,11 @@ export function normalizeForGrading(value: string): string {
     .trim()
     .replace(/^(the|a|an)\s+/, '')
     // One word for one thing, so it counts as the one spare word a student has.
-    .replace(/\bhip bones?\b/g, 'pelvis');
+    .replace(/\bhip bones?\b/g, 'pelvis')
+    // After a position word, side, surface and aspect say the same thing
+    // (student report, 14 Dec 2026: "lateral surface of base of proximal
+    // phalanx of digit 5" marked wrong for "Lateral side of ...").
+    .replace(/\b(medial|lateral|anterior|posterior|superior|inferior|plantar|dorsal|palmar|volar|deep|superficial) (?:sides?|surfaces?|aspects?)\b/g, '$1 side');
 }
 
 /** Normalised content tokens. Hyphens are kept inside a token so "c7-t12" stays one identifier. */
