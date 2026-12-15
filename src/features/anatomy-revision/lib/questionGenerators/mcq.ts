@@ -265,7 +265,7 @@ function buildOne(
               // 2026 — the student still has to put the facts together.
               promptLines: muscleProfileLines(structure),
             }
-          : { prompt: `Name the structure: ${buildIdentifyClue(structure)}` }),
+          : clueAsLines(structure)),
         choices,
         correctIndex,
         explanation: summarizeStructure(structure, siteLookup),
@@ -465,3 +465,17 @@ function ligamentIdentify(
   ];
 }
 
+
+/**
+ * A bone or landmark's clue, one statement per line when it lists several
+ * (student report, 14 Dec 2026: the talus's three joints ran together as
+ * "Ankle joint with the tibia and fibula; Subtalar joint with ...; ...").
+ * Joints and ligaments keep their one-line clue: theirs is a type and its
+ * movements, or a course, not a list of separate facts.
+ */
+function clueAsLines(structure: AnatomyStructure): { prompt: string; promptLines?: string[] } {
+  const clue = buildIdentifyClue(structure);
+  const parts = clue.split(/;\s+/).map((part) => part.trim()).filter(Boolean);
+  if (isJoint(structure) || isLigament(structure) || parts.length < 2) return { prompt: `Name the structure: ${clue}` };
+  return { prompt: 'Name the structure:', promptLines: parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)) };
+}

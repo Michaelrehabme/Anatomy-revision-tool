@@ -51,3 +51,13 @@ describe('a muscle as its four facts', () => {
     expect(back).toMatch(/• Action\(s\): .*\*\*Abducts\*\*/);
   });
 });
+
+describe('a bone or landmark clue that lists several facts (student report, 14 Dec 2026)', () => {
+  const questions = buildMcqQuestions(ALL_STRUCTURES, ALL_IMAGES, buildIndexes(ALL_STRUCTURES), createRng(5), { promptKinds: ['identify'] });
+  it('asks the talus with one joint per line', () => {
+    const talus = questions.find((q) => q.id === 'mcq-talus-identify-text');
+    expect(talus?.prompt).toBe('Name the structure:');
+    expect(talus?.promptLines?.length).toBeGreaterThanOrEqual(3);
+    expect(talus?.promptLines?.every((line) => !line.includes(';'))).toBe(true);
+  });
+});
