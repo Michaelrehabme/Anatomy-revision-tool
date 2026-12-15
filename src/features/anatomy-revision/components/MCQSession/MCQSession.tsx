@@ -12,6 +12,7 @@ import { Button } from '../shared/Button';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import { questionHeaderLabel } from '../../lib/questionFormats';
 import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
+import { choiceIndexOf, useEnterKey } from '../shared/useEnterKey';
 
 interface MCQSessionProps {
   question: MCQQuestion;
@@ -81,6 +82,22 @@ export function MCQSession({ question, imagesById, onAnswer, onNext, examMode }:
   const header = { label: questionHeaderLabel(question), prompt: question.prompt, promptLines: question.promptLines };
   const revealing = checked && !examMode;
   const layout = desktopChoiceLayout(question.choices, 'text-xl');
+
+  useEnterKey((target) => {
+    if (examMode) return false;
+    if (!checked && selectedIndex !== null) {
+      // Enter on a different choice picks that one, as it always has.
+      const on = choiceIndexOf(target);
+      if (on !== null && on !== selectedIndex) return false;
+      setChecked(true);
+      return true;
+    }
+    if (checked && rated) {
+      onNext();
+      return true;
+    }
+    return false;
+  });
 
   return (
     <DesktopQuestionLayout

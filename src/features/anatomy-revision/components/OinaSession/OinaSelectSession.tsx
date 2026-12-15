@@ -11,6 +11,7 @@ import { Button } from '../shared/Button';
 import { DesktopQuestionLayout, GlanceFacts, StageWords } from '../shared/DesktopQuestionLayout';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
+import { useEnterKey } from '../shared/useEnterKey';
 
 export interface OinaAnswerParams {
   structureId: string;
@@ -77,6 +78,20 @@ export function OinaSelectSession({ question, onAnswer, onNext, examMode }: Oina
   };
 
   const total = question.correctIndices.length;
+
+  // Enter checks once something is picked (Space still ticks a choice), then goes to Next once rated.
+  useEnterKey(() => {
+    if (examMode) return false;
+    if (!checked && selectedIndices.size > 0) {
+      setChecked(true);
+      return true;
+    }
+    if (checked && rated) {
+      onNext();
+      return true;
+    }
+    return false;
+  });
 
   return (
     <DesktopQuestionLayout stage={<StageWords label={<>{factEyebrow(question.promptKind)} · {total === 1 ? '1 correct answer' : `${total} correct answers`}</>} prompt={question.prompt} />}>

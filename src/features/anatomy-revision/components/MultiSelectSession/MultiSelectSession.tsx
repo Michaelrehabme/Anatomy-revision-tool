@@ -11,6 +11,7 @@ import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import { DesktopQuestionLayout, GlanceFacts, StageWords } from '../shared/DesktopQuestionLayout';
 import { questionHeaderLabel } from '../../lib/questionFormats';
 import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
+import { useEnterKey } from '../shared/useEnterKey';
 
 interface MultiSelectSessionProps {
   question: MultiSelectQuestion;
@@ -63,6 +64,20 @@ export function MultiSelectSession({ question, onAnswer, onNext, examMode }: Mul
   };
 
   const handleCheck = () => setChecked(true);
+
+  // Enter checks once something is picked (Space still ticks a choice), then goes to Next once rated.
+  useEnterKey(() => {
+    if (examMode) return false;
+    if (!checked && selectedIndices.size > 0) {
+      handleCheck();
+      return true;
+    }
+    if (checked && rated) {
+      onNext();
+      return true;
+    }
+    return false;
+  });
 
   const handleRate = (confidence: Confidence) => {
     setRated(true);
