@@ -102,6 +102,18 @@ export function buildReviewQueue(
       weak: (m.intervalDays ?? 1) <= WEAK_INTERVAL_DAYS || shakyLately(m.recentAnswers, now),
     });
   }
+  // Taps were scheduled on the naming row until 14 Dec 2026 (lib/factMastery.ts
+  // skillOf). A structure met before then has no tap row yet, so its taps are
+  // read as due with its name — where they always were — until the first tap
+  // answered gives them their own date. A structure with no tap question has
+  // nothing for the item to ask; the session passes it over, and since its
+  // name is due on the same day it adds nothing to any count.
+  const hasTapRow = new Set(facts.filter((f) => f.promptKind === 'locate').map((f) => f.structureId));
+  for (const item of [...items]) {
+    if (hasTapRow.has(item.structureId)) continue;
+    items.push({ ...item, kind: 'locate' });
+  }
+
   for (const f of facts) {
     if (!eligible.has(f.structureId) || f.attemptsTotal === 0 || !isReviewedKind(f.promptKind)) continue;
     const dueAt = factDueAt(f);

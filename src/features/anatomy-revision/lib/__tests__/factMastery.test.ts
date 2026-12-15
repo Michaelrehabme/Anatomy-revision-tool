@@ -227,11 +227,40 @@ describe('each fact on its own schedule (2 Oct 2026)', () => {
 
 describe('skillOf', () => {
   it('puts naming on the structure and every other kind on its own row', () => {
-    expect(skillOf('locate', 'identify')).toBe('identify');
+    // Taps have their own row since 14 Dec 2026, so they can climb and space out.
+    expect(skillOf('locate', 'identify')).toBe('locate');
     expect(skillOf('flashcard', 'origin')).toBe('identify');
     expect(skillOf('mcq', 'identify')).toBe('identify');
     expect(skillOf('mcq', 'origin')).toBe('origin');
     expect(skillOf('oina', 'nerve')).toBe('nerve');
     expect(skillOf('fill-blank', 'attachment')).toBe('attachment');
+  });
+});
+
+describe('tap to locate on its own row (owner, 14 Dec 2026)', () => {
+  const tap = { userId: 'u1', structureId: 'greater-tubercle', promptKind: 'locate' as const };
+  const DAY_MS = 86_400_000;
+
+  it('climbs a level per right answer in a row, so each right Easy tap comes back further out', () => {
+    let row: FactMastery | undefined;
+    const gaps: number[] = [];
+    let at = now;
+    for (let i = 0; i < 5; i += 1) {
+      row = updateFactMasteryAfterAttempt(row, { ...tap, correct: true, confidence: 'easy', now: at });
+      gaps.push(row.intervalDays!);
+      at = new Date(at.getTime() + row.intervalDays! * DAY_MS);
+    }
+    expect(gaps[0]).toBeLessThanOrEqual(10);
+    for (let i = 1; i < gaps.length; i += 1) expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1]);
+    expect(gaps[gaps.length - 1]).toBe(30);
+    expect(row!.typed).toBe(false); // no typed form: it only counts its run
+  });
+
+  it('comes back tomorrow after a miss, and starts the run again', () => {
+    let row = updateFactMasteryAfterAttempt(undefined, { ...tap, correct: true, confidence: 'easy', now });
+    row = updateFactMasteryAfterAttempt(row, { ...tap, correct: true, confidence: 'easy', now });
+    row = updateFactMasteryAfterAttempt(row, { ...tap, correct: false, confidence: 'easy', now });
+    expect(row.intervalDays).toBe(1);
+    expect(row.streak).toBe(0);
   });
 });

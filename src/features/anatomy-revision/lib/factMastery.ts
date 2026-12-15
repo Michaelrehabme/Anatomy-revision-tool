@@ -274,12 +274,19 @@ export function updateFactMasteryAfterAttempt(
 
 /**
  * Which question type an answer belongs to (2 Oct 2026). Naming — a
- * flashcard, a locate tap, any question asking for the structure itself — is
+ * flashcard, any question asking for the structure itself — is
  * the structure's own ladder and schedule; every other kind is a fact with
  * its own row, whatever format asked it, so "the origin of deltoid" as an MCQ
  * and as OINA move the same origin row.
  */
 export function skillOf(type: QuestionType, promptKind: PromptKind): 'identify' | FactKind {
-  if (type === 'flashcard' || type === 'locate' || promptKind === 'identify') return 'identify';
+  // Tap to locate has its own row (14 Dec 2026). It used to move the naming
+  // row's DATE but never its level (lib/ladder.ts keeps taps off the ladder),
+  // so a structure asked mostly by taps sat at Novice, capped at a few days,
+  // and its taps came back every few days however often they were right. On
+  // its own row it climbs the way "how rich" does — Novice, then one level per
+  // right answer in a row, Master on the third — and the gap grows with it.
+  if (type === 'locate') return 'locate';
+  if (type === 'flashcard' || promptKind === 'identify') return 'identify';
   return promptKind;
 }

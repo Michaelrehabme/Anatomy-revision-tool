@@ -235,7 +235,15 @@ export const ASKED_FACT_KINDS: readonly OinaPromptKind[] = BLOOD_SUPPLY_SCORED ?
  * name well and its origin badly are two different things to the scheduler.
  * Naming stays on StructureMastery.
  */
-export type FactKind = Exclude<PromptKind, 'identify'>;
+/**
+ * A question type with its own row and schedule: every prompt kind but naming,
+ * plus 'locate' — the tap-to-locate questions (owner, 14 Dec 2026: "Taps need
+ * to gradually get more distant as people get them right as we arent
+ * progressing them, use the same progression as our current questions").
+ * 'locate' is never a question's promptKind; it is the row a locate answer
+ * moves (lib/factMastery.ts skillOf).
+ */
+export type FactKind = Exclude<PromptKind, 'identify'> | 'locate';
 
 export function isBloodFactKind(kind: string): kind is (typeof BLOOD_FACT_KINDS)[number] {
   return (BLOOD_FACT_KINDS as readonly string[]).includes(kind);

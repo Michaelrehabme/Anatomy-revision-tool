@@ -20,13 +20,14 @@ describe('due by the local day (owner, 28 Oct 2026)', () => {
 
   it('puts last evening\'s answer in this morning\'s review', () => {
     const { due } = buildReviewQueue([row(computeNextReview(undefined, 'hard', evening).dueAt)], [], new Set(['deltoid']), nextMorning);
-    expect(due.map((i) => i.structureId)).toEqual(['deltoid']);
+    expect(due.map((i) => i.kind)).toEqual(['identify', 'locate']); // the taps ride with the name until they have a row
+    expect(new Set(due.map((i) => i.structureId))).toEqual(new Set(['deltoid']));
   });
 
   it('reads a row stored to the minute by its day, so old progress follows the same rule', () => {
     const lateTonight = new Date(2026, 9, 28, 22, 0).toISOString();
     const { due } = buildReviewQueue([row(lateTonight)], [], new Set(['deltoid']), nextMorning);
-    expect(due).toHaveLength(1);
+    expect(due.filter((i) => i.kind === 'identify')).toHaveLength(1);
     expect(endOfLocalToday(nextMorning) >= lateTonight).toBe(true);
   });
 
