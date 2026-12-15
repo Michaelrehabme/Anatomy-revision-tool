@@ -11,6 +11,7 @@ import { promptHighlightFrames } from '../../lib/promptHighlight';
 import { Button } from '../shared/Button';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import { questionHeaderLabel } from '../../lib/questionFormats';
+import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
 
 interface MCQSessionProps {
   question: MCQQuestion;
@@ -79,6 +80,7 @@ export function MCQSession({ question, imagesById, onAnswer, onNext, examMode }:
 
   const header = { label: questionHeaderLabel(question), prompt: question.prompt, promptLines: question.promptLines };
   const revealing = checked && !examMode;
+  const layout = desktopChoiceLayout(question.choices, 'text-xl');
 
   return (
     <DesktopQuestionLayout
@@ -104,7 +106,7 @@ export function MCQSession({ question, imagesById, onAnswer, onNext, examMode }:
       {promptImage && <RailHeader {...header} />}
 
       <div
-        className={`${promptImage ? 'mt-8' : ''} grid grid-cols-2 gap-3.5`}
+        className={`${promptImage ? 'mt-8' : ''} ${layout.group}`}
         role="group"
         aria-label="Answers"
         onKeyDown={moveFocusWithArrows}
@@ -137,13 +139,13 @@ export function MCQSession({ question, imagesById, onAnswer, onNext, examMode }:
               aria-pressed={isSelected}
               onClick={() => handleSelect(index)}
               data-fx={revealing && isAnswerCorrect && isCorrect ? 'pulse' : undefined}
-              className="flex min-h-[76px] items-center gap-4 rounded-[3px] px-5 text-left text-xl transition-colors duration-200 disabled:cursor-default"
+              className={`flex ${layout.button} items-center gap-4 rounded-[3px] px-5 text-left transition-colors duration-200 disabled:cursor-default`}
               style={{ border, background, color }}
             >
               <span className="w-4 flex-none" style={{ font: '400 12.5px/1 var(--font-mono)', color: checked || isSelected ? color : 'var(--ink3)' }}>
                 {LETTERS[index]}
               </span>
-              <span className="flex-1">{choice}</span>
+              <span className={CHOICE_TEXT_CLASS}>{choice}</span>
             </button>
           );
         })}

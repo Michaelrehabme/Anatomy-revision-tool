@@ -10,6 +10,7 @@ import { Button } from '../shared/Button';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
 import { DesktopQuestionLayout, GlanceFacts, StageWords } from '../shared/DesktopQuestionLayout';
 import { questionHeaderLabel } from '../../lib/questionFormats';
+import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
 
 interface MultiSelectSessionProps {
   question: MultiSelectQuestion;
@@ -73,7 +74,7 @@ export function MultiSelectSession({ question, onAnswer, onNext, examMode }: Mul
 
           {/* A labelled group whose options say whether they are chosen, with the
               arrow keys moving between them — as multiple choice already had. */}
-          <div className="grid grid-cols-2 gap-4" role="group" aria-label="Answers — choose every one that applies" onKeyDown={moveFocusWithArrows}>
+          <div className={desktopChoiceLayout(question.choices, 'text-lg').group} role="group" aria-label="Answers — choose every one that applies" onKeyDown={moveFocusWithArrows}>
             {question.choices.map((choice, index) => {
               const isSelected = selectedIndices.has(index);
               const isCorrectChoice = question.correctIndices.includes(index);
@@ -105,7 +106,7 @@ export function MultiSelectSession({ question, onAnswer, onNext, examMode }: Mul
                   disabled={checked}
                   aria-pressed={isSelected}
                   onClick={() => toggleIndex(index)}
-                  className="flex min-h-[64px] items-center gap-3.5 rounded-[3px] px-6 text-left text-lg disabled:cursor-default"
+                  className={`flex ${desktopChoiceLayout(question.choices, 'text-lg').button} items-center gap-3.5 rounded-[3px] px-6 text-left disabled:cursor-default`}
                   style={{ border, background, color }}
                 >
                   <span
@@ -115,7 +116,7 @@ export function MultiSelectSession({ question, onAnswer, onNext, examMode }: Mul
                     {/* The tick is decoration: aria-pressed says it, and a glyph in the name would be read as "check mark". */}
                   {isSelected && <span aria-hidden="true" style={{ color: background === 'transparent' ? color : background, fontSize: 13 }}>✓</span>}
                   </span>
-                  <span className="flex-1">
+                  <span className={CHOICE_TEXT_CLASS}>
                     {choice}
                     {revealing && choiceRevealNote(isCorrectChoice, isSelected) && (
                     <span className="sr-only"> ({choiceRevealNote(isCorrectChoice, isSelected)})</span>
