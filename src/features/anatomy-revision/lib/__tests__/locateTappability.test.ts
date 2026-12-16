@@ -62,6 +62,20 @@ describe('buildLocateQuestions', () => {
     expect(of('axis-c2')[0].imageId).toMatch(/^sub-cervical-a\d{3}-plate$/);
   });
 
+  it('keeps the styloids askable on the whole-forearm pictures, with their small fitted hitboxes', () => {
+    // Reframed on the whole forearm (14 Dec 2026) with the hitbox fitted as before
+    // (landmark-hitbox-trim.json `fit`): small on the picture, so they must still
+    // clear the tap-width floor on every view and be asked, from every view.
+    const qs = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
+    const views = { 'radial-styloid-process': ['anterior', 'lateral', 'posterior'], 'ulnar-styloid-process': ['anterior', 'posterior'] };
+    for (const [id, sides] of Object.entries(views)) {
+      for (const side of sides) expect(isTappableIn(imagesById.get(`landmark-${id}-${side}`)!, id), `${id} ${side}`).toBe(true);
+      const q = qs.filter((x) => x.targetStructureId === id);
+      expect(q).toHaveLength(1);
+      expect(new Set([q[0].imageId, ...(q[0].frameImageIds ?? [])])).toEqual(new Set(sides.map((s) => `landmark-${id}-${s}`)));
+    }
+  });
+
   it('still builds a locate question for most of the dataset', () => {
     const q = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
     // HOW MANY STRUCTURES, not how many questions. The raw count was a fair

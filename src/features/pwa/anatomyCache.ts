@@ -30,7 +30,9 @@
 // the same file names.
 // 2026-12-04b: turntables for the one-picture landmarks, the axis on the
 // cervical plate and the forefoot seen from above and below.
-export const ANATOMY_CACHE_VERSION = '2026-12-04b';
+// 2026-12-14a: the five styloid pictures show the whole forearm under the same
+// file names.
+export const ANATOMY_CACHE_VERSION = '2026-12-14a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
