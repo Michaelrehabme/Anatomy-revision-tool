@@ -157,10 +157,14 @@
   "landmark-sacral-ala-superior"
  ],
  "nudge": {
-  "_why": "Measured on the published picture: the owner asked for the disc to move up marginally onto the tip of the inferior angle on the lateral view; its centre sat 0.065 below the tip, so 0.035 up keeps it on the bone.",
+  "_why": "Measured on the published picture: the owner asked for the disc to move up marginally onto the tip of the inferior angle on the lateral view; its centre sat 0.065 below the tip, so 0.035 up keeps it on the bone. ASIS anterior (student report 15 Dec 2026): the disc sat above the tip, so a tap on the tip scored just under a pass; 0.02 down and 0.005 medial puts it on the tip.",
   "landmark-inferior-angle-scapula-lateral": [
    0,
    -0.035
+  ],
+  "landmark-asis-anterior": [
+   -0.005,
+   0.02
   ]
  },
  "coreOnly": [

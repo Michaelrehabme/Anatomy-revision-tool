@@ -86,12 +86,28 @@ export function swapFibularPeroneal(value: string): string | null {
  * different structure. See the collision test.
  */
 const OPTIONAL_SUFFIX = /(?:\s+of\s+(?:the\s+)?(?:hand|foot|forearm|leg)|\s+muscles?)$/i;
+/**
+ * "Ligament" is optional ONLY WHERE THE QUESTION ALREADY SAYS IT (owner,
+ * 16 Dec 2026, after a student report of 15 Dec): under "What ligament is
+ * this?" the word is given, so "Costoclavicular" answers it. Under "Which
+ * structure is shown?" naming what kind of structure it is is part of the
+ * answer, so the word stays. Even where it is optional it stays for names
+ * whose bare word is, or is one slip from, another structure's: the trapezoid
+ * ligament without "ligament" is the trapezoid bone, the patellar one is the
+ * patella, and ulnotriquetral and lunotriquetral are one swapped pair of
+ * letters apart. The collision test in nameVariants.test.ts finds any new one.
+ */
+const LIGAMENT_SUFFIX = /\s+ligaments?$/i;
+const LIGAMENT_REQUIRED = /^(?:trapezoid|patellar|ulnotriquetral|lunotriquetral(?: interosseous)?)\s+ligaments?$/i;
 const BRACKETED = /\s*\((?!(?:lateral|medial) meniscus\))[^()]*\)/gi;
 
 /** The name with one layer of bookkeeping taken off: its brackets first, then a trailing qualifier. */
-function peel(form: string): string {
+function peel(form: string, ligamentOptional: boolean): string {
   const unbracketed = form.replace(BRACKETED, '').replace(/\s+/g, ' ').trim();
-  return unbracketed !== form ? unbracketed : form.replace(OPTIONAL_SUFFIX, '').trim();
+  if (unbracketed !== form) return unbracketed;
+  const peeled = form.replace(OPTIONAL_SUFFIX, '').trim();
+  if (peeled !== form || !ligamentOptional || LIGAMENT_REQUIRED.test(form)) return peeled;
+  return form.replace(LIGAMENT_SUFFIX, '').trim();
 }
 
 /**
@@ -113,15 +129,20 @@ function levelForms(name: string): string[] {
 /**
  * Every form of a structure's name that should grade as correct: the fibular/
  * peroneal swap, plus each name with its optional suffixes peeled off.
+ * `ligamentOptional` is for a question whose wording already says "ligament".
  */
-export function structureNameVariants(name: string, aliases: readonly string[]): string[] {
+export function structureNameVariants(
+  name: string,
+  aliases: readonly string[],
+  { ligamentOptional = false }: { ligamentOptional?: boolean } = {},
+): string[] {
   const out = new Set<string>();
 
   const add = (value: string) => {
     let form = value.trim();
     while (form) {
       out.add(form);
-      const shorter = peel(form);
+      const shorter = peel(form, ligamentOptional);
       if (shorter === form) return;
       form = shorter;
     }

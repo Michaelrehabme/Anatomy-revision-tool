@@ -247,3 +247,48 @@ describe('spinal levels (student report, 1 Nov 2026)', () => {
     expect(isAnswerMatch('L1-L5', accepted)).toBe(false);
   });
 });
+
+describe('"ligament" is optional only where the question says it (16 Dec 2026)', () => {
+  const variants = new Map(
+    ALL_STRUCTURES.map((s) => [s.id, structureNameVariants(s.name, s.aliases, { ligamentOptional: true })]),
+  );
+  const accept = (id: string, typed: string) => isAnswerMatch(typed, variants.get(id)!);
+
+  it('accepts "Costoclavicular" under "What ligament is this?"', () => {
+    expect(accept('costoclavicular-ligament', 'Costoclavicular')).toBe(true);
+    expect(accept('costoclavicular-ligament', 'Costoclavicular ligament')).toBe(true);
+  });
+
+  it('still wants "ligament" under "Which structure is shown?"', () => {
+    const s = ALL_STRUCTURES.find((x) => x.id === 'costoclavicular-ligament')!;
+    const plain = structureNameVariants(s.name, s.aliases);
+    expect(isAnswerMatch('Costoclavicular', plain)).toBe(false);
+    expect(isAnswerMatch('Costoclavicular ligament', plain)).toBe(true);
+  });
+
+  it('keeps "ligament" where the bare word is another structure', () => {
+    expect(accept('trapezoid-ligament', 'Trapezoid')).toBe(false);
+    expect(accept('patellar-ligament', 'Patellar')).toBe(false);
+  });
+
+  it('never lets a ligament named without "ligament", or by its abbreviation, answer for another structure', () => {
+    const clashes: string[] = [];
+    for (const s of ALL_STRUCTURES) {
+      for (const form of variants.get(s.id)!.filter((f) => !/ligament/i.test(f))) {
+        if (!/ligament/i.test([s.name, ...s.aliases].join(' '))) continue;
+        for (const other of ALL_STRUCTURES) {
+          // Hand and foot twins share their bare name, as they already did.
+          const twin = other.id.replace(/(hand|foot)$/, '') === s.id.replace(/(hand|foot)$/, '');
+          if (other.id !== s.id && !twin && isAnswerMatch(form, variants.get(other.id)!)) clashes.push(`${s.id}: "${form}" -> ${other.id}`);
+        }
+      }
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  it('takes an abbreviation exactly or not at all: ACL is never PCL', () => {
+    expect(accept('posterior-cruciate-ligament', 'ACL')).toBe(false);
+    expect(accept('anterior-cruciate-ligament', 'acl')).toBe(true);
+    expect(accept('fibular-collateral-ligament', 'MCL')).toBe(false);
+  });
+});

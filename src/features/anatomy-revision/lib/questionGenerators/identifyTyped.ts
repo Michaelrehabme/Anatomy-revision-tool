@@ -51,7 +51,10 @@ export function buildIdentifyTypedQuestions(
           id: `identify-typed-${structure.id}-attachments`,
           prompt: attachmentsPrompt(structure),
           promptLines: lines,
-          acceptedAnswers: structureNameVariants(structure.name, structure.aliases),
+          // "What ligament is this?" says the word, so the answer may leave it off.
+          acceptedAnswers: structureNameVariants(structure.name, structure.aliases, {
+            ligamentOptional: /\bligament\b/i.test(attachmentsPrompt(structure)),
+          }),
           explanation: summarizeStructure(structure, byId),
         });
       }
