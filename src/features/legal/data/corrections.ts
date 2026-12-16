@@ -38,9 +38,9 @@ export const CORRECTIONS: readonly Correction[] = [
   },
   {
     date: '2026-12-16',
-    structure: 'Costoclavicular ligament',
+    structure: 'Ligaments asked as "What ligament is this?"',
     kind: 'Fact',
-    change: 'Typed names no longer need the word "ligament" ("Costoclavicular"), except where the bare word names a different structure, such as the trapezoid bone.',
+    change: 'Where the question already says "ligament", the typed name no longer needs it ("Costoclavicular"), except where the bare word names a different structure, such as the trapezoid bone. "Which structure is shown?" still needs the word.',
     found: 'Student report',
   },
   {

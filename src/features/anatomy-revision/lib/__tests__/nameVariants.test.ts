@@ -248,13 +248,22 @@ describe('spinal levels (student report, 1 Nov 2026)', () => {
   });
 });
 
-describe('"ligament" is optional (student report, 15 Dec 2026)', () => {
-  const variants = new Map(ALL_STRUCTURES.map((s) => [s.id, structureNameVariants(s.name, s.aliases)]));
+describe('"ligament" is optional only where the question says it (16 Dec 2026)', () => {
+  const variants = new Map(
+    ALL_STRUCTURES.map((s) => [s.id, structureNameVariants(s.name, s.aliases, { ligamentOptional: true })]),
+  );
   const accept = (id: string, typed: string) => isAnswerMatch(typed, variants.get(id)!);
 
-  it('accepts "Costoclavicular" for the costoclavicular ligament', () => {
+  it('accepts "Costoclavicular" under "What ligament is this?"', () => {
     expect(accept('costoclavicular-ligament', 'Costoclavicular')).toBe(true);
     expect(accept('costoclavicular-ligament', 'Costoclavicular ligament')).toBe(true);
+  });
+
+  it('still wants "ligament" under "Which structure is shown?"', () => {
+    const s = ALL_STRUCTURES.find((x) => x.id === 'costoclavicular-ligament')!;
+    const plain = structureNameVariants(s.name, s.aliases);
+    expect(isAnswerMatch('Costoclavicular', plain)).toBe(false);
+    expect(isAnswerMatch('Costoclavicular ligament', plain)).toBe(true);
   });
 
   it('keeps "ligament" where the bare word is another structure', () => {
