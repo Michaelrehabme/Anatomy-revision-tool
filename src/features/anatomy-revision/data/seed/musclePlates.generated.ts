@@ -475,6 +475,7 @@ const ROWS: [string, number, number, 0 | 1, number?][] = [
 ["flexor-hallucis-longus",270,3,0],
 ["flexor-hallucis-longus",300,1,0],
 ["flexor-hallucis-longus",330,1,0],
+["flexor-hallucis-longus",0,8,0,-90],
 ["flexor-pollicis-brevis",0,0,1],
 ["flexor-pollicis-brevis",30,2,0],
 ["flexor-pollicis-brevis",60,2,0],
