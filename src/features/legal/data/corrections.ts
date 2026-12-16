@@ -30,6 +30,20 @@ export interface Correction {
 
 export const CORRECTIONS: readonly Correction[] = [
   {
+    date: '2026-12-15',
+    structure: 'Abductor digiti minimi (foot)',
+    kind: 'Fact',
+    change: 'Typed attachments now accept "surface" or "aspect" where the answer says "side" after a position word ("lateral surface of ...").',
+    found: 'Student report',
+  },
+  {
+    date: '2026-12-12',
+    structure: 'Tensor fasciae latae',
+    kind: 'Fact',
+    change: 'Typed insertions now accept "IT band" and "ITB" for the iliotibial band.',
+    found: 'Student report',
+  },
+  {
     date: '2026-12-11',
     structure: 'Digiti minimi muscles of the hand and foot',
     kind: 'Fact',

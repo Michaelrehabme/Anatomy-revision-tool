@@ -542,6 +542,24 @@ export function useRevisionSession(repository: AnatomyRepository | null, userId:
             await repository.upsertFactMastery(nextFact);
             factsAfter = [...factsBefore.filter((f) => f !== existingFact), nextFact];
             factRows.current = factsAfter;
+
+            // A tap on a structure never answered before is also how the
+            // student MEETS it, so it still starts the naming row the way it
+            // always did: met, on the options rung, with a first naming date.
+            // Without this a structure met by a tap would read as unmet, be
+            // offered as new again, and never have its name asked in a review.
+            // Once naming has an answer of its own, taps leave it alone.
+            if (skill === 'locate' && !(existingMastery && existingMastery.attemptsTotal > 0)) {
+              nextMastery = updateMasteryAfterAttempt(existingMastery ?? undefined, {
+                structureId: record.structureId,
+                userId,
+                correct: record.correct,
+                confidence: record.confidence,
+                durationMs,
+                askedRung: null,
+              });
+              await repository.upsertMastery(nextMastery);
+            }
           }
 
           if (

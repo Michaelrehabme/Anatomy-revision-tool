@@ -459,7 +459,7 @@ function blendReviewItems(
   for (const qs of freshByStructure.values()) {
     const card = qs.find((q) => q.type === 'flashcard');
     const answerable = qs.filter((q) => q.type !== 'flashcard');
-    const best = answerable.find((q) => skillOf(q.type, q.promptKind) === 'identify') ?? answerable[0];
+    const best = answerable.find((q) => ['identify', 'locate'].includes(skillOf(q.type, q.promptKind))) ?? answerable[0];
     if (best) units.push({ question: best, card, rest: answerable.filter((q) => q !== best) });
     else if (card) units.push({ question: card, rest: [] });
   }
@@ -942,9 +942,10 @@ export function generateRevisionSet(
     const skill = skillOf(q.type, q.promptKind);
     if (skill === 'identify') return weights?.get(q.structureId) ?? unseenWeight(q.structureId);
     const fact = factsByKey?.get(factMasteryKey(q.structureId, skill));
-    return fact
-      ? structureWeight({ ...fact, dueAt: factDueAt(fact), intervalDays: factIntervalDays(fact) }, config.now)
-      : unseenWeight(q.structureId);
+    if (fact) return structureWeight({ ...fact, dueAt: factDueAt(fact), intervalDays: factIntervalDays(fact) }, config.now);
+    // A tap with no row of its own yet is on its name's schedule (lib/reviewQueue.ts).
+    if (skill === 'locate') return weights?.get(q.structureId) ?? unseenWeight(q.structureId);
+    return unseenWeight(q.structureId);
   };
   const ordered = weights || factsByKey || config.newStructureBias ? weightedShuffle(generated, weightOf, rng) : shuffle(generated, rng);
 

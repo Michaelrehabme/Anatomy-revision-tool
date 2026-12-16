@@ -14,6 +14,7 @@ import { useRevisionSession } from './features/anatomy-revision/hooks/useRevisio
 import { useIsDesktop } from './features/anatomy-revision/hooks/useIsDesktop';
 import { generateRevisionSet } from './features/anatomy-revision/lib/questionGenerators/generateSet';
 import { buildReviewQueue } from './features/anatomy-revision/lib/reviewQueue';
+import { rebuildTapRows } from './features/anatomy-revision/lib/tapBackfill';
 import { getLearnCardAttempts, getPreferredAreas, setPreferredAreas } from './features/anatomy-revision/lib/preferences';
 import { getCustomSetup } from './features/anatomy-revision/lib/customSetup';
 import { useMastery } from './features/anatomy-revision/hooks/useMastery';
@@ -281,6 +282,14 @@ function App() {
   useEffect(() => {
     if (repository && userId) void repository.syncCohortRollup?.(userId);
   }, [repository, userId]);
+
+  // Once per account on each device: tap progress rebuilt from the taps the
+  // student answered before taps had their own schedule (lib/tapBackfill.ts).
+  useEffect(() => {
+    if (repository && userId && !isGuest) {
+      rebuildTapRows(repository, userId).catch((err) => console.error('Could not rebuild tap progress:', err));
+    }
+  }, [repository, userId, isGuest]);
 
   const [onboarded, setOnboarded] = useState(() => localStorage.getItem(ONBOARDED_KEY) === 'true');
   /*
