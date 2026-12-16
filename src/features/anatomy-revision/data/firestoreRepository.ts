@@ -8,8 +8,10 @@ import {
   orderBy,
   where,
   limit as fsLimit,
+  startAfter,
   runTransaction,
   type QueryConstraint,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import type { AnatomyRepository, AttemptFilter, ImageAssetFilter, GamificationProfile } from './repository';
 import { INITIAL_GAMIFICATION_PROFILE } from './repository';
@@ -69,6 +71,8 @@ function omitUndefined<T extends object>(value: T): T {
  * from — the figure the educator dashboard used to read per student.
  */
 const ROLLUP_SESSION_LIMIT = 300;
+/** The most documents Firestore returns for one query: a larger `limit()` is refused. */
+export const FIRESTORE_MAX_LIMIT = 10_000;
 
 export async function createFirestoreRepository(): Promise<AnatomyRepository> {
   const db = getDb();
@@ -232,12 +236,29 @@ export async function createFirestoreRepository(): Promise<AnatomyRepository> {
       // cannot: which rows that filter drops is not known until they arrive.
       const filteredHere =
         (!primaryIsUserId && !!filter.userId) || (!primaryIsStructureId && !!filter.structureId) || !!filter.questionId;
+      const docs: QueryDocumentSnapshot[] = [];
       if (filter.limit !== undefined && !filteredHere) {
-        constraints.push(fsLimit(filter.limit));
+        // FIRESTORE REFUSES A LIMIT OVER 10,000 ("Limit value in the
+        // structured query is over the maximum value of 10000"), so a larger
+        // one is read in pages, each starting after the last document of the
+        // one before. The admin Analytics page asks for 20,000 and was
+        // refused outright until this (app review, 4 Dec 2026).
+        let remaining = filter.limit;
+        let after: QueryDocumentSnapshot | undefined;
+        while (remaining > 0) {
+          const size = Math.min(remaining, FIRESTORE_MAX_LIMIT);
+          const page = await getDocs(
+            query(collection(db, 'attemptEvents'), ...constraints, ...(after ? [startAfter(after)] : []), fsLimit(size)),
+          );
+          docs.push(...page.docs);
+          if (page.docs.length < size) break;
+          remaining -= page.docs.length;
+          after = page.docs.at(-1);
+        }
+      } else {
+        docs.push(...(await getDocs(query(collection(db, 'attemptEvents'), ...constraints))).docs);
       }
-
-      const snapshot = await getDocs(query(collection(db, 'attemptEvents'), ...constraints));
-      let results = snapshot.docs.map((d) => d.data() as UserAttempt);
+      let results = docs.map((d) => d.data() as UserAttempt);
 
       if (!primaryIsUserId && filter.userId) {
         results = results.filter((a) => a.userId === filter.userId);
