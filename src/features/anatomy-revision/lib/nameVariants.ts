@@ -85,13 +85,25 @@ export function swapFibularPeroneal(value: string): string | null {
  * the sacrum's superior articular process against a vertebra's — never with a
  * different structure. See the collision test.
  */
-const OPTIONAL_SUFFIX = /(?:\s+of\s+(?:the\s+)?(?:hand|foot|forearm|leg)|\s+muscles?)$/i;
+const OPTIONAL_SUFFIX = /(?:\s+of\s+(?:the\s+)?(?:hand|foot|forearm|leg)|\s+muscles?|\s+ligaments?)$/i;
+/**
+ * "Ligament" is optional too (student report, 15 Dec 2026: "Costoclavicular"
+ * for the costoclavicular ligament on a "Which structure is shown?" picture)
+ * EXCEPT where the bare word is, or is one slip from, another structure's
+ * name: the trapezoid ligament without "ligament" is the trapezoid bone, the
+ * patellar one is the patella, and ulnotriquetral and lunotriquetral are one
+ * swapped pair of letters apart. The collision test in nameVariants.test.ts
+ * finds any new one.
+ */
+const LIGAMENT_REQUIRED = /^(?:trapezoid|patellar|ulnotriquetral|lunotriquetral(?: interosseous)?)\s+ligaments?$/i;
 const BRACKETED = /\s*\((?!(?:lateral|medial) meniscus\))[^()]*\)/gi;
 
 /** The name with one layer of bookkeeping taken off: its brackets first, then a trailing qualifier. */
 function peel(form: string): string {
   const unbracketed = form.replace(BRACKETED, '').replace(/\s+/g, ' ').trim();
-  return unbracketed !== form ? unbracketed : form.replace(OPTIONAL_SUFFIX, '').trim();
+  if (unbracketed !== form) return unbracketed;
+  if (LIGAMENT_REQUIRED.test(form)) return form;
+  return form.replace(OPTIONAL_SUFFIX, '').trim();
 }
 
 /**

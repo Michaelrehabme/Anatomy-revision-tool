@@ -30,6 +30,20 @@ export interface Correction {
 
 export const CORRECTIONS: readonly Correction[] = [
   {
+    date: '2026-12-16',
+    structure: 'Ligaments named by abbreviation (ACL, PCL, MCL, LCL, ATFL and others)',
+    kind: 'Fact',
+    change: 'A typed abbreviation must now match exactly. "ACL" was accepted for the PCL, and "MCL" for the LCL, as a one-letter typo.',
+    found: 'Student report',
+  },
+  {
+    date: '2026-12-16',
+    structure: 'Costoclavicular ligament',
+    kind: 'Fact',
+    change: 'Typed names no longer need the word "ligament" ("Costoclavicular"), except where the bare word names a different structure, such as the trapezoid bone.',
+    found: 'Student report',
+  },
+  {
     date: '2026-12-15',
     structure: 'Abductor digiti minimi (foot)',
     kind: 'Fact',
