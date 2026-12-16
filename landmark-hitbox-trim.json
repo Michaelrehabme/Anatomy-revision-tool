@@ -179,5 +179,13 @@
   "landmark-tibial-plateau-anterior",
   "landmark-tibial-plateau-lateral",
   "landmark-tibial-plateau-posterior"
- ]
+ ],
+ "_fitWhy": "fit (14 Dec 2026): margin in metres for pictures whose hitbox the owner fitted by eye. The styloid pictures were reframed on the whole forearm at 2800px; each keeps the margin its 28 Nov hitbox had (measured from that publish), with no widening and no minimum share, because the owner wanted 'the same hitbox but on the new image'. Students zoom to tap it.",
+ "fit": {
+  "landmark-radial-styloid-process-anterior": 0.00329,
+  "landmark-radial-styloid-process-lateral": 0.00329,
+  "landmark-radial-styloid-process-posterior": 0.00253,
+  "landmark-ulnar-styloid-process-anterior": 0.00456,
+  "landmark-ulnar-styloid-process-posterior": 0.00304
+ }
 }

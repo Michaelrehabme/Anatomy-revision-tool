@@ -330,6 +330,16 @@ const TRIM = new Set<string>(TRIM_FILE.trim ?? []);
 const SHRINK = new Set<string>(TRIM_FILE.shrink ?? []);
 /** Images whose hitbox is the landmark itself, with no margin at all — the owner's "only the green is needed". */
 const CORE_ONLY = new Set<string>(TRIM_FILE.coreOnly ?? []);
+/**
+ * A FITTED MARGIN, in metres, for a picture whose hitbox the owner has fitted by
+ * eye (landmark-hitbox-trim.json `fit`). The styloids were reframed on the whole
+ * forearm (14 Dec 2026), and the widening that keeps a small target tappable made
+ * their hitboxes "too big": the owner asked for "the same hitbox but on the new
+ * image". So the margin is the one today's hitbox had, in millimetres, applied as
+ * it is: no shrinking, no widening over the bone, no minimum share of the frame.
+ * Students zoom (up to 6x) to tap it.
+ */
+const FIT: Record<string, number> = TRIM_FILE.fit ?? {};
 /** A measured shift of a POINT target's centre, normalized, per image — the owner's call on where the landmark is. */
 const NUDGE: Record<string, [number, number]> = Object.fromEntries(
   Object.entries(TRIM_FILE.nudge ?? {}).filter(([k]) => !k.startsWith('_')) as [string, [number, number]][],
@@ -545,11 +555,13 @@ for (const id of readdirSync(masksRoot).sort()) {
           : large
             ? MIN_HITBOX_GROW_PX
             : Math.max(Math.round(HITBOX_GROW_M * (mi.width / frameSize)), MIN_HITBOX_GROW_PX);
+      const fixed = FIT[imageId];
+      if (fixed !== undefined) growPx = Math.max(1, Math.round(fixed * (mi.width / frameSize)));
       let grown = dilateMask(bits, mi.width, mi.height, growPx);
       const countOf = (m: Uint8Array) => { let n = 0; for (let i = 0; i < m.length; i++) n += m[i]; return n; };
       // ...and never so far that the hitbox drops under MIN_REGION_SHARE: a
       // smaller target that can still be tapped beats a lost question.
-      while (growPx > MIN_HITBOX_GROW_PX && corePx / countOf(grown) < MIN_CORE_SHARE) {
+      while (fixed === undefined && growPx > MIN_HITBOX_GROW_PX && corePx / countOf(grown) < MIN_CORE_SHARE) {
         const nextPx = Math.max(MIN_HITBOX_GROW_PX, Math.round(growPx * 0.75));
         const next = dilateMask(bits, mi.width, mi.height, nextPx);
         if (countOf(next) / next.length < MIN_REGION_SHARE) break;
@@ -575,7 +587,7 @@ for (const id of readdirSync(masksRoot).sort()) {
         // only, until it is tappable again — the margin moves onto the bone
         // rather than off the picture.
         let reach = growPx;
-        while (after / grown.length < MIN_REGION_SHARE && reach < growPx * 6) {
+        while (fixed === undefined && after / grown.length < MIN_REGION_SHARE && reach < growPx * 6) {
           reach = Math.round(reach * 1.5);
           const wider = dilateMask(bits, mi.width, mi.height, reach);
           after = 0;
@@ -595,7 +607,7 @@ for (const id of readdirSync(masksRoot).sort()) {
       // so the wrong test turned a framing improvement into lost questions.
       let grownPx = 0;
       for (let i = 0; i < grown.length; i++) grownPx += grown[i];
-      if (grownPx / grown.length < MIN_REGION_SHARE) {
+      if (fixed === undefined && grownPx / grown.length < MIN_REGION_SHARE) {
         hidden.push(
           `${id} ${view}: hitbox covers ${((grownPx / grown.length) * 100).toFixed(2)}% — too small to tap`,
         );
