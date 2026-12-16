@@ -459,13 +459,20 @@ export function ImageViewer({ image, frames, overlay, onPick, resetKey, classNam
         </span>
 
         {/* Scroll or pinch does the same; these are for those who prefer buttons. */}
+        {/*
+          Reset sits left of − and keeps its place while hidden, so − and +
+          never move under a finger that is zooming (student report, 15 Dec
+          2026: reset appeared where + had been).
+        */}
         <span className="ml-auto flex items-center gap-x-2">
+        {zoomed ? (
+          <button type="button" className={controlButton} aria-label="Reset zoom" onClick={() => { setView({ z: 1, tx: 0, ty: 0 }); /* This button is about to unmount: keep focus in the viewer. */ zoomInRef.current?.focus(); }}>↺</button>
+        ) : (
+          <span className={`${controlButton} invisible`} aria-hidden="true">↺</span>
+        )}
         <button type="button" className={controlButton} aria-label="Zoom out" onClick={() => zoomBy(1 / 1.5)}>−</button>
         <span className="px-0.5 text-[11px] tabular-nums" style={{ color: 'var(--ink3)' }}>{view.z.toFixed(1)}×</span>
         <button ref={zoomInRef} type="button" className={controlButton} aria-label="Zoom in" onClick={() => zoomBy(1.5)}>+</button>
-        {zoomed && (
-          <button type="button" className={controlButton} aria-label="Reset zoom" onClick={() => { setView({ z: 1, tx: 0, ty: 0 }); /* This button is about to unmount: keep focus in the viewer. */ zoomInRef.current?.focus(); }}>↺</button>
-        )}
         </span>
         {setVariant && (
           <VariantSwitch

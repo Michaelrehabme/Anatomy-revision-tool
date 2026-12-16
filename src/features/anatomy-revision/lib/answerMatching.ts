@@ -79,6 +79,9 @@ export function editDistance(a: string, b: string, substitution = 1): number {
   return prevRow[b.length];
 }
 
+/** An authored short form in capitals: "ACL", "ATFL", "ASIS", "MC1". */
+const ABBREVIATION = /^[A-Z][A-Z0-9]{1,4}$/;
+
 /**
  * Abduction and adduction are one letter apart and opposite movements
  * (student report, 10 Dec 2026: "Toe abduction" was marked right for plantar
@@ -146,6 +149,9 @@ export function isAnswerMatch(input: string, accepted: string[], maxDistance = 1
   return accepted.some((candidate) => {
     const key = normalize(candidate);
     if (swapsAbductionAndAdduction(normalizedInput, key)) return false;
+    // An abbreviation is exact or wrong: one letter is the whole difference
+    // between ACL and PCL, MCL and LCL, ATFL and PTFL (found 16 Dec 2026).
+    if (ABBREVIATION.test(candidate.trim())) return normalizedInput === key;
     if (editDistance(normalizedInput, key) <= maxDistance || twoSlipsInLongWords(normalizedInput, key)) return true;
     const keyInAnyOrder = wordsInAnyOrder(key);
     if (editDistance(inputInAnyOrder, keyInAnyOrder) <= maxDistance || twoSlipsInLongWords(inputInAnyOrder, keyInAnyOrder)) return true;
