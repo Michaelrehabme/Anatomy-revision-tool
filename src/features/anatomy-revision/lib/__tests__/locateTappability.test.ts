@@ -76,6 +76,23 @@ describe('buildLocateQuestions', () => {
     }
   });
 
+  it('asks the 15 Dec pictures once each, on the angles that show them', () => {
+    // Owner-approved previews (16 Dec 2026): the glenohumeral joint is dropped where
+    // its joint line is hidden, the acromioclavicular joint keeps every angle, and
+    // flexor hallucis longus gains the view from below, where its tendon runs the sole.
+    const qs = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
+    const frames = (id: string) => {
+      const q = qs.filter((x) => x.targetStructureId === id);
+      expect(q, id).toHaveLength(1);
+      return new Set([q[0].imageId, ...(q[0].frameImageIds ?? [])]);
+    };
+    const gh = frames('glenohumeral-joint');
+    for (const a of ['090', '120', '300']) expect(gh.has(`joint-glenohumeral-joint-a${a}-plate`)).toBe(false);
+    expect(gh.has('joint-glenohumeral-joint-a060-plate')).toBe(true);
+    expect(frames('acromioclavicular-joint').size).toBe(12);
+    expect(frames('flexor-hallucis-longus').has('muscle-flexor-hallucis-longus-a000d090-context')).toBe(true);
+  });
+
   it('still builds a locate question for most of the dataset', () => {
     const q = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
     // HOW MANY STRUCTURES, not how many questions. The raw count was a fair

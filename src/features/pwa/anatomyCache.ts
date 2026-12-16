@@ -32,7 +32,9 @@
 // cervical plate and the forefoot seen from above and below.
 // 2026-12-14a: the five styloid pictures show the whole forearm under the same
 // file names.
-export const ANATOMY_CACHE_VERSION = '2026-12-14a';
+// 2026-12-16a: the shoulder joints in the current look, the extensor retinaculum
+// reframed and flexor hallucis longus seen from below, under existing file names.
+export const ANATOMY_CACHE_VERSION = '2026-12-16a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 
