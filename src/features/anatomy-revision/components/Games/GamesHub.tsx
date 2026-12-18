@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { GAMES, RELEASED_GAMES, gamesPreview, listedGames, type GameId, type GameInfo } from '../../games/catalog';
+import { GAMES, GAMES_BY_ID, RELEASED_GAMES, gamesPreview, guestGame, listedGames, type GameId, type GameInfo } from '../../games/catalog';
+import { GuestBanner } from './GuestBanner';
 import { REVIEW_CREDIT_LABELS, REVIEW_CREDIT_MODES, getReviewCreditMode, setReviewCreditMode, type ReviewCreditMode } from '../../games/settings';
 import { ComingSoonSticker, INSTAGRAM_URL } from './GamesComingSoon';
 import { GameIcon } from './GameIcon';
@@ -12,8 +13,22 @@ import { HowToPlay } from './HowToPlay';
  * one, marked Coming soon, as the owner asked (18 Dec 2026); preview builds
  * list every game, playable.
  */
-export function GamesHub({ compact, userId, onPlay }: { compact: boolean; userId: string | null; onPlay: (id: GameId) => void }) {
-  const listed = listedGames();
+export function GamesHub({
+  compact,
+  userId,
+  onPlay,
+  guest = false,
+  onSignUp,
+}: {
+  compact: boolean;
+  userId: string | null;
+  onPlay: (id: GameId) => void;
+  /** No account: one game only, nothing saved, and our own sign-up banner. */
+  guest?: boolean;
+  onSignUp?: () => void;
+}) {
+  const taster = guest ? guestGame() : null;
+  const listed = taster ? [{ game: GAMES_BY_ID.get(taster)!, playable: true }] : listedGames();
   const anyPlayable = listed.some((l) => l.playable);
   const noneReleased = RELEASED_GAMES.length === 0;
   const [howTo, setHowTo] = useState<GameInfo | null>(null);
@@ -40,7 +55,13 @@ export function GamesHub({ compact, userId, onPlay }: { compact: boolean; userId
         </p>
       )}
 
-      {anyPlayable && (
+      {guest && taster && onSignUp && (
+        <div className={compact ? 'mt-6' : 'mt-8'}>
+          <GuestBanner compact={compact} onSignUp={onSignUp} />
+        </div>
+      )}
+
+      {anyPlayable && !guest && (
         <fieldset className={`${compact ? 'mt-6' : 'mt-8 max-w-[560px]'} m-0 flex flex-col gap-2 rounded-[14px] p-4`} style={{ border: '1px solid var(--line)', background: 'var(--sf)' }}>
           <legend className="px-1" style={{ font: '600 12px/1 var(--font-mono)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink3)' }}>
             Count towards my reviews

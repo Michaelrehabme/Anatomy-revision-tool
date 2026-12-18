@@ -36,6 +36,7 @@ import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
 import { Games } from './features/anatomy-revision/components/Games/Games';
+import { gamesGuest } from './features/anatomy-revision/games/catalog';
 import { GameRoute } from './features/anatomy-revision/components/Games/GameRoute';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
@@ -1119,7 +1120,7 @@ function App() {
         />
         <Route
           path="/games"
-          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} />}
+          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} guest={gamesGuest(isGuest)} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} guest={gamesGuest(isGuest)} />}
         />
         <Route
           path="/games/:gameId"
@@ -1132,6 +1133,8 @@ function App() {
               userId={userId}
               onNavigateSection={onNavigateSection}
               onNavigateTab={mobileNavigate}
+              guest={gamesGuest(isGuest)}
+              onSignUp={() => navigate('/account')}
             />
           }
         />

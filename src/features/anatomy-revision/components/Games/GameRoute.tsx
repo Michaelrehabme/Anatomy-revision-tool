@@ -2,7 +2,7 @@ import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { AnatomyRepository } from '../../data/repository';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
-import { GAMES_BY_ID, isGameId, isPlayable, type GameId } from '../../games/catalog';
+import { GAMES_BY_ID, GUEST_AREA, guestGame, isGameId, isPlayable, type GameId } from '../../games/catalog';
 import { creditGameAnswer } from '../../games/reviewCredit';
 import { getGameChoices, getReviewCreditMode, hasSeenHowTo, markHowToSeen, saveGameChoices, type GameChoices } from '../../games/settings';
 import type { RevisionQuestion } from '../../types/question';
@@ -27,6 +27,9 @@ interface GameRouteProps {
   userId: string | null;
   onNavigateSection: (section: NavSection) => void;
   onNavigateTab: (tab: MobileTab) => void;
+  /** No account: only the guest game, one region, nothing saved. */
+  guest?: boolean;
+  onSignUp?: () => void;
 }
 
 /**
@@ -36,10 +39,16 @@ interface GameRouteProps {
 export function GameRoute(props: GameRouteProps) {
   const { gameId } = useParams();
   if (!isGameId(gameId) || !isPlayable(gameId)) return <Navigate to="/games" replace />;
+  if (props.guest) {
+    if (gameId !== guestGame()) return <Navigate to="/games" replace />;
+    // One region, the free one they already picked on this device if any. Nothing saved: no repository, no user.
+    const areas: readonly Area[] = props.entitledAreas.length ? [props.entitledAreas[0]] : [GUEST_AREA];
+    return <GameFlow key={gameId} gameId={gameId} {...props} entitledAreas={areas} repository={null} userId={null} />;
+  }
   return <GameFlow key={gameId} gameId={gameId} {...props} />;
 }
 
-function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userId, onNavigateSection, onNavigateTab }: GameRouteProps & { gameId: GameId }) {
+function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userId, onNavigateSection, onNavigateTab, guest, onSignUp }: GameRouteProps & { gameId: GameId }) {
   const game = GAMES_BY_ID.get(gameId)!;
   const navigate = useNavigate();
   const compact = !isDesktop;
@@ -114,6 +123,7 @@ function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userI
         onAgain={begin}
         onSettings={() => setPhase('setup')}
         onDone={() => navigate('/games')}
+        onSignUp={guest ? onSignUp : undefined}
       />
     ) : null;
 

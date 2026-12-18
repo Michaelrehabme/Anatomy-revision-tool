@@ -75,4 +75,19 @@ describe('GamesHub', () => {
     );
     expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(5);
   });
+
+  it('gives a guest one game, no reviews setting, and our sign-up banner', () => {
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_GAMES_PREVIEW', 'all');
+    const signUp = vi.fn();
+    render(
+      <MemoryRouter>
+        <GamesHub compact={false} userId={null} onPlay={() => {}} guest onSignUp={signUp} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(1);
+    expect(screen.queryByText('Count towards my reviews')).not.toBeInTheDocument();
+    screen.getByRole('button', { name: 'Make a free account' }).click();
+    expect(signUp).toHaveBeenCalled();
+  });
 });

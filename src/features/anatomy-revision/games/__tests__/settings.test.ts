@@ -100,3 +100,12 @@ describe('single-answer wording', () => {
     );
   });
 });
+
+describe('guest taster', () => {
+  it('gives guests only the newest released game, or the first in preview', async () => {
+    const { guestGame } = await import('../catalog');
+    expect(guestGame([], false)).toBeNull();
+    expect(guestGame([], true)).toBe('sprint-lane');
+    expect(guestGame(['sprint-lane', 'pass-the-patella'], false)).toBe('pass-the-patella');
+  });
+});

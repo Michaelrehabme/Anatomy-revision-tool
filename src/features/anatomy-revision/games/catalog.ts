@@ -206,6 +206,35 @@ export const RELEASED_GAMES: readonly GameId[] = [];
 /** The planned release order: the next unreleased one is what the Games page shows as coming soon. */
 export const RELEASE_ORDER: readonly GameId[] = ['sprint-lane', 'pass-the-patella', 'clue-ladder', 'tap-rush', 'three-lives'];
 
+/**
+ * Guests, people with no account yet, may play ONE game: the newest released
+ * one (owner, 18 Dec 2026). It is a taster that leads to an account: one
+ * region, nothing saved, and an invitation to make an account at the end.
+ * Preview builds give guests the first game in the release order.
+ */
+export function guestGame(released: readonly GameId[] = RELEASED_GAMES, preview = gamesPreview()): GameId | null {
+  const out = RELEASE_ORDER.filter((id) => released.includes(id));
+  if (out.length) return out[out.length - 1];
+  return preview ? RELEASE_ORDER[0] : null;
+}
+
+/** The one region a guest's game asks about, unless they already picked their free region on this device. */
+export const GUEST_AREA = 'shoulder' as const;
+
+/**
+ * Whether to treat this person as a guest on the Games pages. Local builds
+ * can try it with ?guest=1 on any Games address (?guest=0 to stop), since a
+ * local build has no accounts.
+ */
+export function gamesGuest(isGuest: boolean): boolean {
+  if (isGuest) return true;
+  if (!import.meta.env.DEV || typeof window === 'undefined') return false;
+  const q = new URLSearchParams(window.location.search).get('guest');
+  if (q === '1') sessionStorage.setItem('games-guest', '1');
+  if (q === '0') sessionStorage.removeItem('games-guest');
+  return sessionStorage.getItem('games-guest') === '1';
+}
+
 /** Every game playable: local development, and preview builds made with VITE_GAMES_PREVIEW=all. */
 export function gamesPreview(env: { DEV?: boolean; VITE_GAMES_PREVIEW?: string } = import.meta.env): boolean {
   return env.DEV === true || env.VITE_GAMES_PREVIEW === 'all';

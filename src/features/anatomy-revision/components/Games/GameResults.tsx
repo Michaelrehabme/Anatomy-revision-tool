@@ -2,6 +2,7 @@ import type { GameInfo } from '../../games/catalog';
 import type { ReviewCreditMode } from '../../games/settings';
 import { ordinal } from './play';
 import { PlayerPiece } from './pieces';
+import { GuestBanner } from './GuestBanner';
 import type { GameResult } from './types';
 
 /** The end of a game: where everyone finished, how you did, and what comes back in your reviews. */
@@ -14,6 +15,7 @@ export function GameResults({
   onAgain,
   onSettings,
   onDone,
+  onSignUp,
 }: {
   game: GameInfo;
   result: GameResult;
@@ -23,6 +25,8 @@ export function GameResults({
   onAgain: () => void;
   onSettings: () => void;
   onDone: () => void;
+  /** A guest: show our sign-up banner. */
+  onSignUp?: () => void;
 }) {
   const place = result.standings.findIndex((s) => s.player.you) + 1;
   const alone = result.standings.length === 1;
@@ -68,6 +72,7 @@ export function GameResults({
         ))}
       </ol>
 
+      {onSignUp && <GuestBanner compact={compact} onSignUp={onSignUp} after />}
       {reviewsNote && (
         <div className="flex flex-col gap-2">
           <p className="m-0 text-[14.5px]" style={{ color: 'var(--ink2)' }}>
