@@ -8,6 +8,8 @@
  * Release one game by adding its id here (Sprint Lane first, then roughly one a
  * month: Pass the Patella, Clue Ladder, Tap Rush, Three Lives).
  */
+import type { Area } from '../../types/region';
+
 export type GameId = 'sprint' | 'patella' | 'clue' | 'tap' | 'lives';
 
 export const GAME_ORDER: readonly GameId[] = ['sprint', 'patella', 'clue', 'tap', 'lives'];
@@ -90,4 +92,16 @@ export const GAMES: Record<GameId, GameInfo> = {
 /** Whether this player may start the game: released, or an admin testing it. */
 export function canPlay(id: GameId, isAdmin: boolean): boolean {
   return RELEASED.has(id) || isAdmin;
+}
+
+/**
+ * A visitor without an account may try one game (owner, 18 Dec 2026): the
+ * newest released one, on one area, saving nothing, with a sign-up prompt at
+ * the end. No third-party ads. Every other game needs a free account.
+ */
+export const GUEST_AREA: Area = 'shoulder';
+
+export function guestGame(): GameId | null {
+  const out = GAME_ORDER.filter((id) => RELEASED.has(id));
+  return out.length ? out[out.length - 1] : null;
 }

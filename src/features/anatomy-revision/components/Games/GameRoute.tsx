@@ -4,7 +4,7 @@ import type { AnatomyRepository } from '../../data/repository';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
 import { useAdminEntry } from '../../hooks/useAdminEntry';
 import type { Area } from '../../types/region';
-import { GAME_ORDER, canPlay, type GameId } from '../../lib/games/catalog';
+import { GAME_ORDER, canPlay, guestGame, type GameId } from '../../lib/games/catalog';
 import { hasSeenHowTo, loadReviewsMode, loadSettings, markHowToSeen, saveSettings, type GameSettings } from '../../lib/games/rules';
 import { recordGameAnswer, type GameAnswer } from '../../lib/games/recordAnswer';
 import { AppShell } from '../shell/AppShell';
@@ -36,6 +36,8 @@ interface GameRouteProps {
   isDesktop: boolean;
   onNavigateSection: (section: NavSection) => void;
   onNavigateTab: (tab: MobileTab) => void;
+  /** A visitor without an account, trying the one guest game: nothing saved. */
+  guest?: boolean;
 }
 
 type Phase = 'setup' | 'play' | 'results';
@@ -45,11 +47,11 @@ export function GameRoute(props: GameRouteProps) {
   const { gameId } = useParams();
   const isAdmin = useAdminEntry();
   const id = GAME_ORDER.find((g) => g === gameId);
-  if (!id || !canPlay(id, isAdmin)) return <Navigate to="/games" replace />;
+  if (!id || !canPlay(id, isAdmin) || (props.guest && id !== guestGame())) return <Navigate to="/games" replace />;
   return <GameFlow key={id} id={id} {...props} />;
 }
 
-function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, onNavigateSection, onNavigateTab }: GameRouteProps & { id: GameId }) {
+function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, onNavigateSection, onNavigateTab, guest = false }: GameRouteProps & { id: GameId }) {
   const navigate = useNavigate();
   const [settings, setSettings] = useState<GameSettings>(() => loadSettings(userId, id));
   const [showHowTo, setShowHowTo] = useState(() => !hasSeenHowTo(userId, id));
@@ -83,14 +85,14 @@ function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, o
 
   const onAnswer = useCallback(
     (answer: GameAnswer, fast: boolean) => {
-      if (!repository || !userId) return;
+      if (guest || !repository || !userId) return;
       const mode = loadReviewsMode(userId);
       recorded.current += 1;
       recordGameAnswer(repository, userId, sessionId.current, answer, mode, fast).catch((err) =>
         console.error('Could not count a game answer towards reviews:', err),
       );
     },
-    [repository, userId],
+    [guest, repository, userId],
   );
 
   const onFinish = useCallback((r: GameResult) => {
@@ -120,7 +122,8 @@ function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, o
         id={id}
         result={result}
         reviews={reviews}
-        recorded={recorded.current > 0 && !!userId}
+        recorded={!guest && recorded.current > 0 && !!userId}
+        guest={guest}
         onAgain={start}
         onSettings={toSetup}
         onHub={toHub}

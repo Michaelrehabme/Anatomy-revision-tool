@@ -9,7 +9,7 @@ import { buildClueRounds } from '../clues';
 import { buildGameQuestions, correctChoiceIndexes } from '../questions';
 import { botAccuracy, botAnswer, makeBots, speedShare } from '../bots';
 import { LEVEL_ORDER } from '../rules';
-import { GAME_ORDER, RELEASED, canPlay } from '../catalog';
+import { GAME_ORDER, RELEASED, canPlay, guestGame } from '../catalog';
 import { defaultSettings, hasSeenHowTo, loadReviewsMode, loadSettings, markHowToSeen, ruleValue, saveReviewsMode, saveSettings } from '../rules';
 
 describe('game answers and reviews (owner, 18 Dec 2026)', () => {
@@ -155,5 +155,12 @@ describe('release switch and settings', () => {
     expect(hasSeenHowTo('u1', 'tap')).toBe(false);
     markHowToSeen('u1', 'tap');
     expect(hasSeenHowTo('u1', 'tap')).toBe(true);
+  });
+});
+
+describe('guest game', () => {
+  it('is the newest released game, or none before any release', () => {
+    const out = GAME_ORDER.filter((id) => RELEASED.has(id));
+    expect(guestGame()).toBe(out.length ? out[out.length - 1] : null);
   });
 });

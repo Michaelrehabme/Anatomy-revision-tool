@@ -51,6 +51,7 @@ import { MobileMuscleCard } from './features/anatomy-revision/components/mobile/
 import { MobileProgress } from './features/anatomy-revision/components/mobile/MobileProgress';
 import { MobileGames } from './features/anatomy-revision/components/mobile/MobileGames';
 import type { MobileTab } from './features/anatomy-revision/components/mobile/MobileTabBar';
+import { GUEST_AREA, guestGame } from './features/anatomy-revision/lib/games/catalog';
 
 /**
  * True only in the public demo build (npm run build:demo). The demo aliases
@@ -1122,11 +1123,25 @@ function App() {
         />
         <Route
           path="/games"
-          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} />}
+          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} guest={isGuest} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} guest={isGuest} />}
         />
         <Route
           path="/games/:gameId"
-          element={gated('games',
+          element={isGuest && guestGame() && location.pathname === `/games/${guestGame()}` ? (
+            // The one game a visitor may try without an account (lib/games/catalog.ts): one area, nothing saved.
+            <Suspense fallback={null}>
+              <GameRoute
+                guest
+                content={content}
+                entitledAreas={[GUEST_AREA]}
+                repository={null}
+                userId={null}
+                isDesktop={isDesktop}
+                onNavigateSection={onNavigateSection}
+                onNavigateTab={mobileNavigate}
+              />
+            </Suspense>
+          ) : gated('games',
             <Suspense fallback={null}>
             <GameRoute
               content={content}

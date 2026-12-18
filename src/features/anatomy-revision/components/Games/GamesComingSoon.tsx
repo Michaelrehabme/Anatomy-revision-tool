@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { GAMES, GAME_ORDER, RELEASED, canPlay, type GameId } from '../../lib/games/catalog';
+import { Link } from 'react-router-dom';
+import { GAMES, GAME_ORDER, RELEASED, canPlay, guestGame, type GameId } from '../../lib/games/catalog';
 import { loadReviewsMode, saveReviewsMode, type ReviewsMode } from '../../lib/games/rules';
 import { GameIcon } from './GameIcon';
 
@@ -71,8 +72,9 @@ export function ReviewsSetting({ userId, compact }: { userId: string | null; com
   );
 }
 
-export function GamesComingSoon({ compact = false, userId = null, isAdmin = false, onOpen }: { compact?: boolean; userId?: string | null; isAdmin?: boolean; onOpen?: (id: GameId) => void }) {
+export function GamesComingSoon({ compact = false, userId = null, isAdmin = false, guest = false, onOpen }: { compact?: boolean; userId?: string | null; isAdmin?: boolean; guest?: boolean; onOpen?: (id: GameId) => void }) {
   const anyOut = RELEASED.size > 0;
+  const tryFree = guest ? guestGame() : null;
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-3">
@@ -85,7 +87,19 @@ export function GamesComingSoon({ compact = false, userId = null, isAdmin = fals
         Quick quiz games built from the questions you already revise. Play against bots on your own, with your own settings.
       </p>
 
-      {(anyOut || isAdmin) && (
+      {tryFree && (
+        <div className={`${compact ? 'mt-5' : 'mt-8 max-w-[760px]'} rounded-[14px] p-4`} style={{ background: 'var(--accs)', border: '1px solid var(--acc)' }}>
+          <p className="m-0 text-[14.5px] leading-snug" style={{ color: 'var(--ink)' }}>
+            Try {GAMES[tryFree].title} free, no account needed.{' '}
+            <Link to="/account" style={{ color: 'var(--accd)', fontWeight: 600 }}>
+              Make a free account
+            </Link>{' '}
+            to play every game and make your answers count towards your revision.
+          </p>
+        </div>
+      )}
+
+      {(anyOut || isAdmin) && !guest && (
         <div className={compact ? 'mt-5' : 'mt-8 max-w-[760px]'}>
           <ReviewsSetting userId={userId} compact={compact} />
         </div>
@@ -94,7 +108,8 @@ export function GamesComingSoon({ compact = false, userId = null, isAdmin = fals
       <div className={`${compact ? 'mt-5 gap-3' : 'mt-6 max-w-[760px] gap-3.5'} grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'}`}>
         {GAME_ORDER.filter((id) => anyOut || isAdmin || id === 'sprint').map((id) => {
           const game = GAMES[id];
-          const playable = canPlay(id, isAdmin);
+          const needsAccount = guest && RELEASED.has(id) && id !== tryFree;
+          const playable = canPlay(id, isAdmin) && !needsAccount;
           const testing = playable && !RELEASED.has(id);
           return (
             <div key={id} className="flex flex-col gap-3 rounded-[14px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--line)' }}>
@@ -120,8 +135,17 @@ export function GamesComingSoon({ compact = false, userId = null, isAdmin = fals
                   className="min-h-[44px] rounded-[12px] border-0"
                   style={{ font: '600 15px/1 var(--font-ui)', background: 'var(--acc-fill)', color: 'var(--onacc)' }}
                 >
-                  {testing ? 'Play (admin test)' : 'Play'}
+                  {testing ? 'Play (admin test)' : id === tryFree ? 'Play free' : 'Play'}
                 </button>
+              )}
+              {needsAccount && (
+                <Link
+                  to="/account"
+                  className="grid min-h-[44px] place-items-center rounded-[12px] no-underline"
+                  style={{ font: '600 15px/1 var(--font-ui)', border: '1px solid var(--line)', color: 'var(--ink)' }}
+                >
+                  Free account needed
+                </Link>
               )}
             </div>
           );
