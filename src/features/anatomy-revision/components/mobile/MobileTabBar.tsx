@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { EASE } from '../shared/motion';
 
-export type MobileTab = 'today' | 'atlas' | 'games' | 'progress' | 'account';
+export type MobileTab = 'today' | 'atlas' | 'progress' | 'account';
 
 const TABS: { tab: MobileTab; label: string }[] = [
   { tab: 'today', label: 'Today' },
   { tab: 'atlas', label: 'Atlas' },
-  { tab: 'games', label: 'Games' },
   { tab: 'progress', label: 'Progress' },
   { tab: 'account', label: 'Account' },
 ];
@@ -17,7 +16,7 @@ interface MobileTabBarProps {
 }
 
 /**
- * Bottom tab bar: Today / Atlas / Games / Progress / Account (Games added 18 Dec 2026, coming soon). "Atlas" pointed at the
+ * Bottom tab bar: Today / Atlas / Progress / Account. "Atlas" pointed at the
  * Region Picker until CR-018, because mobile had no browsable muscle list to
  * send it to; MobileAtlas is that screen, so the tab now goes where its label
  * says. The area picker is still one tap away — from Today's "Custom session"

@@ -154,7 +154,6 @@ const SECTION_PATH: Record<NavSection, string> = {
 const MOBILE_TAB_PATH: Record<MobileTab, string> = {
   today: '/',
   atlas: '/atlas',
-  games: '/games',
   progress: '/progress',
   account: '/account',
 };
