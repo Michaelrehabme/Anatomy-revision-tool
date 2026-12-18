@@ -81,6 +81,6 @@ export default function EmailConfirmGate({ isDesktop, active, onNavigate, onNavi
   if (isDesktop) {
     return <AppShell sidebar={<NavSidebar active={active} onNavigate={onNavigate} />}>{body}</AppShell>;
   }
-  const tab: MobileTab = active === 'study' ? 'today' : active;
+  const tab: MobileTab = active === 'study' || active === 'games' ? 'today' : active;
   return <MobileShell tabs={{ active: tab, onNavigate: onNavigateTab }}>{body}</MobileShell>;
 }

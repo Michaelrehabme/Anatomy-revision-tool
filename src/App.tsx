@@ -35,6 +35,7 @@ import { MuscleCard } from './features/anatomy-revision/components/MuscleCard/Mu
 import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
+import { Games } from './features/anatomy-revision/components/Games/Games';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
 import type { NavSection } from './features/anatomy-revision/components/shell/NavSidebar';
@@ -48,7 +49,9 @@ import { MobileStudySession } from './features/anatomy-revision/components/mobil
 import { MobileResults } from './features/anatomy-revision/components/mobile/MobileResults';
 import { MobileMuscleCard } from './features/anatomy-revision/components/mobile/MobileMuscleCard';
 import { MobileProgress } from './features/anatomy-revision/components/mobile/MobileProgress';
+import { MobileGames } from './features/anatomy-revision/components/mobile/MobileGames';
 import type { MobileTab } from './features/anatomy-revision/components/mobile/MobileTabBar';
+import { GUEST_AREA, guestGame } from './features/anatomy-revision/lib/games/catalog';
 
 /**
  * True only in the public demo build (npm run build:demo). The demo aliases
@@ -81,6 +84,10 @@ const PricingPage = lazy(() => import('./features/billing/PricingPage'));
  * 2 MiB a service worker will precache. Each is its own precached file, so
  * nothing is lost offline.
  */
+/** The games load only when one is opened, so the app's first load is no bigger. */
+const GameRoute = lazy(() =>
+  import('./features/anatomy-revision/components/Games/GameRoute').then((m) => ({ default: m.GameRoute })),
+);
 const DiagnosticRoute = lazy(() =>
   import('./features/anatomy-revision/components/Diagnostic/DiagnosticRoute').then((m) => ({ default: m.DiagnosticRoute })),
 );
@@ -144,6 +151,7 @@ const SECTION_PATH: Record<NavSection, string> = {
   today: '/',
   study: '/study',
   atlas: '/atlas',
+  games: '/games',
   progress: '/progress',
   account: '/account',
 };
@@ -1112,6 +1120,40 @@ function App() {
             />,
             )
           }
+        />
+        <Route
+          path="/games"
+          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} guest={isGuest} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} guest={isGuest} />}
+        />
+        <Route
+          path="/games/:gameId"
+          element={isGuest && guestGame() && location.pathname === `/games/${guestGame()}` ? (
+            // The one game a visitor may try without an account (lib/games/catalog.ts): one area, nothing saved.
+            <Suspense fallback={null}>
+              <GameRoute
+                guest
+                content={content}
+                entitledAreas={[GUEST_AREA]}
+                repository={null}
+                userId={null}
+                isDesktop={isDesktop}
+                onNavigateSection={onNavigateSection}
+                onNavigateTab={mobileNavigate}
+              />
+            </Suspense>
+          ) : gated('games',
+            <Suspense fallback={null}>
+            <GameRoute
+              content={content}
+              entitledAreas={entitledAreas}
+              repository={repository}
+              userId={userId}
+              isDesktop={isDesktop}
+              onNavigateSection={onNavigateSection}
+              onNavigateTab={mobileNavigate}
+            />
+            </Suspense>,
+          )}
         />
         <Route
           path="/progress"

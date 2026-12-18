@@ -13,7 +13,7 @@
  * Commas, colons and brackets separate words and nothing more: "trochanter,
  * femur" and "trochanter (femur)" are the same three words.
  */
-function normalize(value: string, inSingular = true): string {
+export function normalize(value: string, inSingular = true): string {
   const words = value
     .toLowerCase()
     .replace(/[,:;()]/g, ' ')

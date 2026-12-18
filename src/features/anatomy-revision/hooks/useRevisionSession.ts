@@ -370,7 +370,7 @@ async function computeGamification(
  * asks at. Shared by the answer itself and the confidence buttons' preview of
  * it, so the days a button shows are the days the answer gets.
  */
-function scheduleTarget(question: RevisionQuestion, route?: AnswerRoute) {
+export function scheduleTarget(question: RevisionQuestion, route?: AnswerRoute) {
   const { credited } = askedAs(question, route);
   const skill = skillOf(credited.type, credited.promptKind);
   const askedRung = rungOfQuestion(

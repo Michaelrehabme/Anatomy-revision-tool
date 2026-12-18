@@ -18,6 +18,7 @@ import { useTodayData } from '../../hooks/useTodayData';
 import { dueStructureIds, reviewItemsInArea } from '../../lib/reviewQueue';
 import type { RevisionSetupParams } from '../../hooks/useRevisionSession';
 import type { UseEntitlement } from '../../hooks/useEntitlement';
+import { MobileHomeSwitch } from './MobileHomeSwitch';
 import { MobileShell } from './MobileShell';
 import { ClassAssignments } from '../shared/ClassAssignments';
 import { ReviewAreaSelect } from '../shared/ReviewAreaSelect';
@@ -111,6 +112,9 @@ export function MobileToday({ access, repository, userId, content, onStart, onCu
         <PicturesUpdateBanner access={access} className="mb-5" />
         <div className="mb-4 flex justify-end empty:hidden">
           <AdminShortcut variant="bar" />
+        </div>
+        <div className="mb-5">
+          <MobileHomeSwitch active="revise" />
         </div>
         <div data-in className="flex items-center justify-between">
           <div style={{ font: '500 10px/1 var(--font-mono)', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--ink3)' }}>
