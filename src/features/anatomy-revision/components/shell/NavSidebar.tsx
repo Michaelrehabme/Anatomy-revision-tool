@@ -5,13 +5,16 @@ import { useRepository } from '../../hooks/useRepository';
 import { levelProgress } from '../../lib/levels';
 import { EASE } from '../shared/motion';
 import { AdminShortcut } from '../shared/AdminShortcut';
+import { ComingSoonSticker } from '../Games/GamesComingSoon';
 
-export type NavSection = 'today' | 'study' | 'atlas' | 'progress' | 'account';
+export type NavSection = 'today' | 'study' | 'atlas' | 'games' | 'progress' | 'account';
 
-const NAV_ITEMS: { section: NavSection; label: string }[] = [
+const NAV_ITEMS: { section: NavSection; label: string; soon?: boolean }[] = [
   { section: 'today', label: 'Today' },
   { section: 'study', label: 'Study' },
   { section: 'atlas', label: 'Atlas' },
+  // Coming soon until the first game is out (owner, 18 Dec 2026).
+  { section: 'games', label: 'Games', soon: true },
   { section: 'progress', label: 'Progress' },
   { section: 'account', label: 'Account' },
 ];
@@ -140,7 +143,7 @@ const NAV_ITEM_GAP = 2;
  */
 let lastActiveIndex: number | null = null;
 
-/** The standard persistent sidebar: brand mark, 5-item nav, footer slot, account section. */
+/** The standard persistent sidebar: brand mark, 6-item nav, footer slot, account section. */
 export function NavSidebar({ active, onNavigate, footer, hideAccount = false }: NavSidebarProps) {
   const activeIndex = NAV_ITEMS.findIndex((item) => item.section === active);
   const [pillIndex, setPillIndex] = useState(lastActiveIndex ?? activeIndex);
@@ -184,6 +187,11 @@ export function NavSidebar({ active, onNavigate, footer, hideAccount = false }: 
               }}
             >
               {item.label}
+              {item.soon && (
+                <span className="ml-2">
+                  <ComingSoonSticker small />
+                </span>
+              )}
             </button>
           );
         })}

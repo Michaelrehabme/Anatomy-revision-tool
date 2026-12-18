@@ -4,10 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { MobileTabBar } from '../MobileTabBar';
 
 /**
- * The bar once grew a fifth tab for an admin. Five tabs on a narrow phone
- * was tight, and the admin entrance now lives on the Account screen
- * (Account/AdminSection). What these pin is that the bar is the same four
- * tabs for everyone, admin or not.
+ * The bar once grew an extra tab for an admin. That was tight on a narrow
+ * phone, and the admin entrance now lives on the Account screen
+ * (Account/AdminSection). What these pin is that the bar is the same five
+ * tabs (Games joined on 18 Dec 2026) for everyone, admin or not.
  */
 
 const adminEntry = vi.fn<() => boolean>();
@@ -24,17 +24,17 @@ function renderBar() {
 beforeEach(() => adminEntry.mockReset());
 
 describe('MobileTabBar', () => {
-  it('shows four tabs and no admin entry for a student', () => {
+  it('shows five tabs and no admin entry for a student', () => {
     adminEntry.mockReturnValue(false);
     renderBar();
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getAllByRole('button')).toHaveLength(5);
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
   });
 
-  it('shows the same four tabs for an admin — the entrance is on Account', () => {
+  it('shows the same five tabs for an admin — the entrance is on Account', () => {
     adminEntry.mockReturnValue(true);
     renderBar();
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getAllByRole('button')).toHaveLength(5);
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
   });
 });

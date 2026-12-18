@@ -35,6 +35,7 @@ import { MuscleCard } from './features/anatomy-revision/components/MuscleCard/Mu
 import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
+import { Games } from './features/anatomy-revision/components/Games/Games';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
 import type { NavSection } from './features/anatomy-revision/components/shell/NavSidebar';
@@ -48,6 +49,7 @@ import { MobileStudySession } from './features/anatomy-revision/components/mobil
 import { MobileResults } from './features/anatomy-revision/components/mobile/MobileResults';
 import { MobileMuscleCard } from './features/anatomy-revision/components/mobile/MobileMuscleCard';
 import { MobileProgress } from './features/anatomy-revision/components/mobile/MobileProgress';
+import { MobileGames } from './features/anatomy-revision/components/mobile/MobileGames';
 import type { MobileTab } from './features/anatomy-revision/components/mobile/MobileTabBar';
 
 /**
@@ -144,6 +146,7 @@ const SECTION_PATH: Record<NavSection, string> = {
   today: '/',
   study: '/study',
   atlas: '/atlas',
+  games: '/games',
   progress: '/progress',
   account: '/account',
 };
@@ -151,6 +154,7 @@ const SECTION_PATH: Record<NavSection, string> = {
 const MOBILE_TAB_PATH: Record<MobileTab, string> = {
   today: '/',
   atlas: '/atlas',
+  games: '/games',
   progress: '/progress',
   account: '/account',
 };
@@ -1112,6 +1116,10 @@ function App() {
             />,
             )
           }
+        />
+        <Route
+          path="/games"
+          element={isDesktop ? <Games onNavigate={onNavigateSection} /> : <MobileGames onNavigateTab={mobileNavigate} />}
         />
         <Route
           path="/progress"
