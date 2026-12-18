@@ -7,7 +7,8 @@ import { between, shouldRecord } from '../recordAnswer';
 import { buildPatellaPrompts, matchPatellaAnswer } from '../patella';
 import { buildClueRounds } from '../clues';
 import { buildGameQuestions, correctChoiceIndexes } from '../questions';
-import { botAccuracy, botAnswer, makeBots } from '../bots';
+import { botAccuracy, botAnswer, makeBots, speedShare } from '../bots';
+import { LEVEL_ORDER } from '../rules';
 import { GAME_ORDER, RELEASED, canPlay } from '../catalog';
 import { defaultSettings, hasSeenHowTo, loadReviewsMode, loadSettings, markHowToSeen, ruleValue, saveReviewsMode, saveSettings } from '../rules';
 
@@ -99,6 +100,18 @@ describe('game questions', () => {
 });
 
 describe('bots', () => {
+  it('step up like a darts bot: 10% more often right and 5% of the timer quicker each level', () => {
+    LEVEL_ORDER.forEach((level, i) => {
+      expect(botAccuracy(level)).toBeCloseTo(0.5 + 0.1 * i);
+      expect(speedShare(level)).toBeCloseTo(0.7 - 0.05 * i);
+    });
+  });
+
+  it('Mixed spreads the bots from Beginner to Master', () => {
+    const levels = makeBots(5, 'mixed', createRng(2)).map((b) => b.level).sort();
+    expect(levels).toEqual([...LEVEL_ORDER].sort());
+  });
+
   it('get better with level and worse on hard questions', () => {
     expect(botAccuracy('master')).toBeGreaterThan(botAccuracy('intermediate'));
     expect(botAccuracy('intermediate')).toBeGreaterThan(botAccuracy('novice'));

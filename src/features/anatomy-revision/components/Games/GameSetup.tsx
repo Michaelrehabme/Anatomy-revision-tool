@@ -187,17 +187,22 @@ export function GameSetup({
           canNext={botIdx < botOpts.length - 1}
         />
         {settings.bots > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2" style={{ borderTop: '1px solid var(--line)' }}>
-            <span className="text-[14.5px]" style={{ color: 'var(--ink)' }}>
-              Bot level
-            </span>
-            <span className="flex gap-1.5">
+          <div className="pt-2" style={{ borderTop: '1px solid var(--line)' }}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[14.5px]" style={{ color: 'var(--ink)' }}>
+                Bot level
+              </span>
+              <span className="text-[12.5px]" style={{ color: 'var(--ink3)' }}>
+                {BOT_LEVELS.find((b) => b.value === settings.botLevel)?.detail}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {BOT_LEVELS.map((b) => (
                 <Chip key={b.value} on={settings.botLevel === b.value} onClick={() => set({ botLevel: b.value })}>
                   {b.label}
                 </Chip>
               ))}
-            </span>
+            </div>
           </div>
         )}
         <button

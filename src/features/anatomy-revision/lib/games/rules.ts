@@ -8,7 +8,14 @@ import type { GameId } from './catalog';
  * session; each game's own rules; and the bots. Saved per account on this
  * device, per game, as the Custom session setup is (lib/customSetup.ts).
  */
-export type BotLevel = 'novice' | 'intermediate' | 'master';
+/**
+ * Darts-bot style levels (owner, 18 Dec 2026): each step up is 10% more often
+ * right and answers 5% of the timer sooner (lib/games/bots.ts). Uses the app's
+ * own level names. 'mixed' gives each bot a different level.
+ */
+export type BotLevel = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
+export type BotChoice = BotLevel | 'mixed';
+export const LEVEL_ORDER: readonly BotLevel[] = ['beginner', 'novice', 'intermediate', 'advanced', 'master'];
 
 export interface GameFilters {
   /** Empty = every area the player may reach. */
@@ -34,10 +41,13 @@ export interface RuleDef {
 
 const opts = (values: (number | string)[], suffix = ''): RuleOption[] => values.map((v) => ({ value: v, label: `${v}${suffix}` }));
 
-export const BOT_LEVELS: { value: BotLevel; label: string }[] = [
-  { value: 'novice', label: 'Novice' },
-  { value: 'intermediate', label: 'Intermediate' },
-  { value: 'master', label: 'Master' },
+export const BOT_LEVELS: { value: BotChoice; label: string; detail: string }[] = [
+  { value: 'beginner', label: 'Beginner', detail: 'Right 50% of the time' },
+  { value: 'novice', label: 'Novice', detail: 'Right 60% of the time' },
+  { value: 'intermediate', label: 'Intermediate', detail: 'Right 70% of the time' },
+  { value: 'advanced', label: 'Advanced', detail: 'Right 80% of the time' },
+  { value: 'master', label: 'Master', detail: 'Right 90% of the time' },
+  { value: 'mixed', label: 'Mixed', detail: 'Every bot a different level' },
 ];
 
 /** The rules each game offers, in the order the setup screen shows them. */
@@ -119,7 +129,7 @@ export interface GameSettings {
   filters: GameFilters;
   rules: Record<string, number | string>;
   bots: number;
-  botLevel: BotLevel;
+  botLevel: BotChoice;
 }
 
 export function defaultSettings(id: GameId): GameSettings {
@@ -180,7 +190,7 @@ export function loadSettings(userId: string | null, id: GameId): GameSettings {
     },
     rules: { ...base.rules, ...(saved.rules ?? {}) },
     bots: typeof saved.bots === 'number' && BOT_COUNT_OPTIONS[id].includes(saved.bots) ? saved.bots : base.bots,
-    botLevel: saved.botLevel === 'novice' || saved.botLevel === 'master' ? saved.botLevel : 'intermediate',
+    botLevel: BOT_LEVELS.some((b) => b.value === saved.botLevel) ? (saved.botLevel as BotChoice) : 'intermediate',
   };
 }
 

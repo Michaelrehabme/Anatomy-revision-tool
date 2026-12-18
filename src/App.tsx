@@ -36,7 +36,6 @@ import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
 import { Games } from './features/anatomy-revision/components/Games/Games';
-import { GameRoute } from './features/anatomy-revision/components/Games/GameRoute';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
 import type { NavSection } from './features/anatomy-revision/components/shell/NavSidebar';
@@ -84,6 +83,10 @@ const PricingPage = lazy(() => import('./features/billing/PricingPage'));
  * 2 MiB a service worker will precache. Each is its own precached file, so
  * nothing is lost offline.
  */
+/** The games load only when one is opened, so the app's first load is no bigger. */
+const GameRoute = lazy(() =>
+  import('./features/anatomy-revision/components/Games/GameRoute').then((m) => ({ default: m.GameRoute })),
+);
 const DiagnosticRoute = lazy(() =>
   import('./features/anatomy-revision/components/Diagnostic/DiagnosticRoute').then((m) => ({ default: m.DiagnosticRoute })),
 );
@@ -1124,6 +1127,7 @@ function App() {
         <Route
           path="/games/:gameId"
           element={gated('games',
+            <Suspense fallback={null}>
             <GameRoute
               content={content}
               entitledAreas={entitledAreas}
@@ -1132,7 +1136,8 @@ function App() {
               isDesktop={isDesktop}
               onNavigateSection={onNavigateSection}
               onNavigateTab={mobileNavigate}
-            />,
+            />
+            </Suspense>,
           )}
         />
         <Route

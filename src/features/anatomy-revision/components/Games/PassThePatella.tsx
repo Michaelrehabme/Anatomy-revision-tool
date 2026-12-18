@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRng } from '../../lib/rng';
-import { makeBots, type Bot } from '../../lib/games/bots';
+import { botAccuracy, levelIndex, makeBots, type Bot } from '../../lib/games/bots';
 import { buildPatellaPrompts, FUSE_RANGE, matchPatellaAnswer, type PatellaPrompt } from '../../lib/games/patella';
 import { ruleValue } from '../../lib/games/rules';
 import type { BotLevel } from '../../lib/games/rules';
@@ -28,9 +28,10 @@ interface Seat {
   outAt?: number;
 }
 
-const KNOWS: Record<BotLevel, number> = { novice: 0.55, intermediate: 0.72, master: 0.88 };
-const RARE_PICK: Record<BotLevel, number> = { novice: 0.1, intermediate: 0.2, master: 0.4 };
-const THINK: Record<BotLevel, [number, number]> = { novice: [2500, 6500], intermediate: [1600, 4500], master: [900, 3000] };
+/** Same level steps as the other games (lib/games/bots.ts): more often right, quicker, and keener on rare answers. */
+const KNOWS = (level: BotLevel) => botAccuracy(level);
+const RARE_PICK = (level: BotLevel) => 0.05 + 0.1 * levelIndex(level);
+const THINK = (level: BotLevel): [number, number] => [2800 - 450 * levelIndex(level), 7000 - 1000 * levelIndex(level)];
 
 export function PassThePatella({ settings, content, areas, onFinish, onQuit }: PlayProps) {
   const startLives = Number(ruleValue(settings, 'patella', 'lives'));
@@ -107,7 +108,7 @@ export function PassThePatella({ settings, content, areas, onFinish, onQuit }: P
     const s = g.current!;
     const seat = s.seats[s.holder];
     if (!seat.bot) return;
-    const [lo, hi] = THINK[seat.bot.level];
+    const [lo, hi] = THINK(seat.bot.level);
     s.botTryAt = now + lo + rng() * (hi - lo);
   };
   const passFrom = (i: number, rare: boolean, now: number) => {
@@ -187,9 +188,9 @@ export function PassThePatella({ settings, content, areas, onFinish, onQuit }: P
         scheduleBot(t);
       } else if (seat.bot && t >= st.botTryAt && st.prompt) {
         const free = st.prompt.answers.filter((a) => !st.used.has(a.structureId));
-        if (free.length && rng() < KNOWS[seat.bot.level]) {
+        if (free.length && rng() < KNOWS(seat.bot.level)) {
           const rare = free.filter((a) => a.rare);
-          const pickFrom = rare.length && rng() < RARE_PICK[seat.bot.level] ? rare : free;
+          const pickFrom = rare.length && rng() < RARE_PICK(seat.bot.level) ? rare : free;
           accept(st.holder, pickFrom[Math.floor(rng() * pickFrom.length)].name, t);
         } else {
           scheduleBot(t);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRng, type Rng } from '../../lib/rng';
-import { botAccuracy, makeBots, type Bot } from '../../lib/games/bots';
+import { botAccuracy, levelIndex, makeBots, type Bot } from '../../lib/games/bots';
 import { buildClueRounds, CLUE_POINTS, type ClueRound } from '../../lib/games/clues';
 import { ruleValue } from '../../lib/games/rules';
 import { isAnswerMatch } from '../../lib/answerMatching';
@@ -17,7 +17,8 @@ const REVEAL_MS = 2600;
 /** When a bot guesses this round (clue index), and whether it is right; null if it never guesses. */
 function botGuess(bot: Bot, round: ClueRound, rng: Rng): { at: number; correct: boolean } | null {
   const knows = rng() < botAccuracy(bot.level, round.difficulty);
-  const earliest = bot.level === 'master' ? 0 : bot.level === 'intermediate' ? 1 : 2;
+  const i = levelIndex(bot.level);
+  const earliest = i >= 4 ? 0 : i >= 2 ? 1 : 2;
   if (knows) return { at: Math.min(3, earliest + Math.floor(rng() * 2)), correct: true };
   return rng() < 0.5 ? { at: Math.floor(rng() * 4), correct: false } : null;
 }
