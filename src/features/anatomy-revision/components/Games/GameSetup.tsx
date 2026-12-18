@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
 import { GAME_KIND_LABELS, type GameInfo, type GameKind } from '../../games/catalog';
-import { BOT_LEVELS, BOT_LEVEL_LABELS, type BotLevel } from '../../games/bots';
+import { BOT_CHOICES, BOT_CHOICE_LABELS, BOT_PROFILE, type BotChoice } from '../../games/bots';
 import { ruleValue, type GameChoices } from '../../games/settings';
 import { AREAS, AREA_LABELS, type Area } from '../../types/region';
 import { CATEGORY_LABELS, type Category } from '../../types/structure';
@@ -133,10 +133,17 @@ export function GameSetup({
       </Row>
 
       {choices.bots > 0 && (
-        <Row label="Bot level">
-          {BOT_LEVELS.map((l: BotLevel) => (
+        <Row
+          label="Bot level"
+          hint={
+            choices.botLevel === 'mixed'
+              ? 'A spread of bots from Beginner to Master, like a class.'
+              : `Right about ${Math.round(BOT_PROFILE[choices.botLevel].accuracy * 100)}% of the time, answering in about ${Math.round(BOT_PROFILE[choices.botLevel].time * 100)}% of the time allowed.`
+          }
+        >
+          {BOT_CHOICES.map((l: BotChoice) => (
             <Chip key={l} on={choices.botLevel === l} onClick={() => set({ botLevel: l })}>
-              {BOT_LEVEL_LABELS[l]}
+              {BOT_CHOICE_LABELS[l]}
             </Chip>
           ))}
         </Row>

@@ -10,8 +10,7 @@
 import { AREAS, normaliseAreas, type Area } from '../types/region';
 import { CATEGORIES, type Category } from '../types/structure';
 import { GAMES_BY_ID, type GameId, type GameInfo, type GameKind } from './catalog';
-import type { BotLevel } from './bots';
-import { BOT_LEVELS } from './bots';
+import { BOT_CHOICES, type BotChoice } from './bots';
 
 export interface GameChoices {
   /** Empty: every area the player can use. */
@@ -20,7 +19,8 @@ export interface GameChoices {
   categories: Category[];
   kinds: GameKind[];
   bots: number;
-  botLevel: BotLevel;
+  /** One level for every bot, or Mixed. */
+  botLevel: BotChoice;
   /** The game's own rules, by GameRule.key. */
   rules: Record<string, number>;
 }
@@ -66,7 +66,7 @@ export function parseGameChoices(game: GameInfo, raw: unknown): GameChoices | nu
     categories: list(r.categories).filter((c): c is Category => CATEGORIES.includes(c as Category) && game.categories.includes(c as Category)),
     kinds: game.kinds.length && kinds.length === 0 ? base.kinds : kinds,
     bots,
-    botLevel: BOT_LEVELS.includes(r.botLevel as BotLevel) ? (r.botLevel as BotLevel) : base.botLevel,
+    botLevel: BOT_CHOICES.includes(r.botLevel as BotChoice) ? (r.botLevel as BotChoice) : base.botLevel,
     rules,
   };
 }

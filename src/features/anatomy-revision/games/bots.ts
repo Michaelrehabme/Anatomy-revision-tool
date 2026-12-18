@@ -13,22 +13,40 @@
 import type { Rng } from '../lib/rng';
 import type { GameKind } from './catalog';
 
-export type BotLevel = 'novice' | 'intermediate' | 'advanced' | 'master';
-export const BOT_LEVELS: BotLevel[] = ['novice', 'intermediate', 'advanced', 'master'];
+/**
+ * Five levels, like a darts bot (owner, 18 Dec 2026): each one 10% more
+ * accurate and 5% quicker than the one below, named as the app's own
+ * mastery levels.
+ */
+export type BotLevel = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'master';
+export const BOT_LEVELS: BotLevel[] = ['beginner', 'novice', 'intermediate', 'advanced', 'master'];
+/** What a player picks: one level for every bot, or Mixed, a spread from Beginner to Master. */
+export type BotChoice = BotLevel | 'mixed';
+export const BOT_CHOICES: BotChoice[] = [...BOT_LEVELS, 'mixed'];
 export const BOT_LEVEL_LABELS: Record<BotLevel, string> = {
+  beginner: 'Beginner',
   novice: 'Novice',
   intermediate: 'Intermediate',
   advanced: 'Advanced',
   master: 'Master',
 };
 
-/** Base chance of a right answer, and answer time as a share of the time allowed. */
-const PROFILE: Record<BotLevel, { accuracy: number; speed: [number, number] }> = {
-  novice: { accuracy: 0.55, speed: [0.45, 0.9] },
-  intermediate: { accuracy: 0.7, speed: [0.3, 0.75] },
-  advanced: { accuracy: 0.8, speed: [0.22, 0.6] },
-  master: { accuracy: 0.9, speed: [0.15, 0.45] },
+export const BOT_CHOICE_LABELS: Record<BotChoice, string> = { ...BOT_LEVEL_LABELS, mixed: 'Mixed' };
+
+/**
+ * Chance of a right answer, and the average answer time as a share of the
+ * time allowed: 50% right at 70% of the time for Beginner, up 10 points and
+ * down 5 points a level, to 90% right at 50% for Master. Each answer time
+ * varies by up to a fifth of the time allowed either side of the average.
+ */
+export const BOT_PROFILE: Record<BotLevel, { accuracy: number; time: number }> = {
+  beginner: { accuracy: 0.5, time: 0.7 },
+  novice: { accuracy: 0.6, time: 0.65 },
+  intermediate: { accuracy: 0.7, time: 0.6 },
+  advanced: { accuracy: 0.8, time: 0.55 },
+  master: { accuracy: 0.9, time: 0.5 },
 };
+const SPREAD = 0.2;
 
 const KIND_PENALTY: Record<GameKind, number> = { choice: 0, tap: 0.06, typed: 0.14 };
 
@@ -43,23 +61,36 @@ export interface Player {
   level?: BotLevel;
 }
 
-/** You plus `count` bots at `level`, each with its own piece. */
-export function makePlayers(count: number, level: BotLevel, yourPiece: PieceId = 'femur'): Player[] {
+/** The level of each of `count` bots: all the same, or for Mixed spread evenly from Beginner to Master. */
+export function botLevels(count: number, choice: BotChoice): BotLevel[] {
+  if (choice !== 'mixed') return Array.from({ length: count }, () => choice);
+  if (count === 1) return ['intermediate'];
+  return Array.from({ length: count }, (_, i) => BOT_LEVELS[Math.round((i * (BOT_LEVELS.length - 1)) / (count - 1))]);
+}
+
+/** You plus `count` bots at the chosen level, each with its own piece. Bots of the same level are numbered. */
+export function makePlayers(count: number, choice: BotChoice, yourPiece: PieceId = 'femur'): Player[] {
   const others = PIECES.filter((p) => p !== yourPiece);
-  const label = BOT_LEVEL_LABELS[level];
-  const bots: Player[] = Array.from({ length: count }, (_, i) => ({
-    id: `bot-${i + 1}`,
-    name: count > 1 ? `Bot · ${label} ${i + 1}` : `Bot · ${label}`,
-    you: false,
-    piece: others[i % others.length],
-    level,
-  }));
+  const levels = botLevels(count, choice);
+  const seen = new Map<BotLevel, number>();
+  const bots: Player[] = levels.map((level, i) => {
+    const same = levels.filter((l) => l === level).length;
+    const nth = (seen.get(level) ?? 0) + 1;
+    seen.set(level, nth);
+    return {
+      id: `bot-${i + 1}`,
+      name: same > 1 ? `Bot · ${BOT_LEVEL_LABELS[level]} ${nth}` : `Bot · ${BOT_LEVEL_LABELS[level]}`,
+      you: false,
+      piece: others[i % others.length],
+      level,
+    };
+  });
   return [{ id: 'you', name: 'You', you: true, piece: yourPiece }, ...bots];
 }
 
 /** A bot's chance of a right answer to one question. */
 export function botAccuracy(level: BotLevel, kind: GameKind, studentAccuracy?: number): number {
-  const base = PROFILE[level].accuracy - KIND_PENALTY[kind];
+  const base = BOT_PROFILE[level].accuracy - KIND_PENALTY[kind];
   const blended = studentAccuracy === undefined ? base : (base + studentAccuracy) / 2;
   return Math.min(0.97, Math.max(0.15, blended));
 }
@@ -72,24 +103,18 @@ export function botAnswer(
   rng: Rng,
   studentAccuracy?: number,
 ): { correct: boolean; seconds: number } {
-  const [lo, hi] = PROFILE[level].speed;
-  const seconds = timeLimitSeconds * (lo + rng() * (hi - lo));
+  const share = BOT_PROFILE[level].time + (rng() * 2 - 1) * SPREAD;
+  const seconds = timeLimitSeconds * Math.min(0.98, Math.max(0.05, share));
   return { correct: rng() < botAccuracy(level, kind, studentAccuracy), seconds };
 }
 
-/** Seconds a bot thinks before acting, in a game with no fixed time per question (Pass the Patella). */
+/** Seconds a bot thinks before acting, in a game with no fixed time per question (Pass the Patella): the same 5% steps, around 6 s. */
 export function botThinkSeconds(level: BotLevel, rng: Rng): number {
-  const range: Record<BotLevel, [number, number]> = {
-    novice: [2.5, 6],
-    intermediate: [1.8, 4.5],
-    advanced: [1.4, 3.6],
-    master: [1.2, 3],
-  };
-  const [lo, hi] = range[level];
-  return lo + rng() * (hi - lo);
+  return 6 * BOT_PROFILE[level].time + (rng() * 2 - 1) * 1.2;
 }
 
-/** Chance a bot knows an answer that fits a Pass the Patella prompt, and that it reaches for a rare one. */
+/** Chance a bot knows an answer that fits a Pass the Patella prompt (its accuracy), and that it reaches for a rare one. */
 export function botRecall(level: BotLevel): { know: number; rare: number } {
-  return { novice: { know: 0.5, rare: 0.1 }, intermediate: { know: 0.72, rare: 0.3 }, advanced: { know: 0.82, rare: 0.42 }, master: { know: 0.9, rare: 0.55 } }[level];
+  const rare: Record<BotLevel, number> = { beginner: 0.1, novice: 0.2, intermediate: 0.3, advanced: 0.42, master: 0.55 };
+  return { know: BOT_PROFILE[level].accuracy, rare: rare[level] };
 }

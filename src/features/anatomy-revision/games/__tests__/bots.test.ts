@@ -20,7 +20,7 @@ describe('bots', () => {
   it('answers within the time allowed', () => {
     const rng = createRng(3);
     for (let i = 0; i < 200; i++) {
-      const { seconds } = botAnswer(BOT_LEVELS[i % 4], 'choice', 15, rng);
+      const { seconds } = botAnswer(BOT_LEVELS[i % 5], 'choice', 15, rng);
       expect(seconds).toBeGreaterThan(0);
       expect(seconds).toBeLessThan(15);
     }
@@ -36,5 +36,22 @@ describe('bots', () => {
     expect(new Set(players.map((p) => p.piece)).size).toBe(Math.min(10, PIECES.length));
     expect(makePlayers(1, 'novice')[1].name).toBe('Bot · Novice');
     expect(makePlayers(0, 'novice')).toHaveLength(1);
+  });
+});
+
+describe('darts-style levels', () => {
+  it('steps 10% more accurate and 5% quicker each level', async () => {
+    const { BOT_PROFILE, BOT_LEVELS } = await import('../bots');
+    const acc = BOT_LEVELS.map((l) => Math.round(BOT_PROFILE[l].accuracy * 100));
+    const time = BOT_LEVELS.map((l) => Math.round(BOT_PROFILE[l].time * 100));
+    expect(acc).toEqual([50, 60, 70, 80, 90]);
+    expect(time).toEqual([70, 65, 60, 55, 50]);
+  });
+  it('spreads Mixed bots from Beginner to Master and names them', async () => {
+    const { botLevels, makePlayers } = await import('../bots');
+    expect(botLevels(5, 'mixed')).toEqual(['beginner', 'novice', 'intermediate', 'advanced', 'master']);
+    expect(botLevels(2, 'mixed')).toEqual(['beginner', 'master']);
+    expect(makePlayers(2, 'mixed').map((p) => p.name)).toEqual(['You', 'Bot · Beginner', 'Bot · Master']);
+    expect(makePlayers(2, 'novice').map((p) => p.name)).toEqual(['You', 'Bot · Novice 1', 'Bot · Novice 2']);
   });
 });
