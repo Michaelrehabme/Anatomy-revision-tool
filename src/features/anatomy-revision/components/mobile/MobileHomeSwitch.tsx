@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ComingSoonSticker } from '../Games/GamesComingSoon';
+import { RELEASED_GAMES } from '../../games/catalog';
 
 /**
  * Revise | Games at the top of the phone's Today screen (owner, 18 Dec 2026):
@@ -23,7 +24,7 @@ export function MobileHomeSwitch({ active }: { active: 'revise' | 'games' }) {
         }}
       >
         {label}
-        {key === 'games' && !on && <ComingSoonSticker small />}
+        {key === 'games' && !on && RELEASED_GAMES.length === 0 && <ComingSoonSticker small />}
       </button>
     );
   };

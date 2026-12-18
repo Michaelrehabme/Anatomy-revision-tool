@@ -36,6 +36,7 @@ import { Atlas } from './features/anatomy-revision/components/Atlas/Atlas';
 import { MobileAtlas } from './features/anatomy-revision/components/mobile/MobileAtlas';
 import { Progress } from './features/anatomy-revision/components/Progress/Progress';
 import { Games } from './features/anatomy-revision/components/Games/Games';
+import { GameRoute } from './features/anatomy-revision/components/Games/GameRoute';
 import { AreaFactsNotice } from './features/anatomy-revision/components/shared/AreaFactsNotice';
 import { focusHeadingIfLost } from './features/anatomy-revision/components/shared/useRouteFocus';
 import type { NavSection } from './features/anatomy-revision/components/shell/NavSidebar';
@@ -1118,7 +1119,21 @@ function App() {
         />
         <Route
           path="/games"
-          element={isDesktop ? <Games onNavigate={onNavigateSection} /> : <MobileGames onNavigateTab={mobileNavigate} />}
+          element={isDesktop ? <Games onNavigate={onNavigateSection} userId={userId} /> : <MobileGames onNavigateTab={mobileNavigate} userId={userId} />}
+        />
+        <Route
+          path="/games/:gameId"
+          element={
+            <GameRoute
+              isDesktop={isDesktop}
+              content={content}
+              entitledAreas={entitledAreas}
+              repository={repository}
+              userId={userId}
+              onNavigateSection={onNavigateSection}
+              onNavigateTab={mobileNavigate}
+            />
+          }
         />
         <Route
           path="/progress"
