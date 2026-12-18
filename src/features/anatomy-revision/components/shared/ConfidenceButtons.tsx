@@ -58,6 +58,22 @@ export function ConfidenceButtons({ onRate, label = 'How confident?', correct, p
     if (showHint) recordHintShown('confidence');
   }, [showHint]);
 
+  // Keys 1, 2 and 3 pick Hard, Medium and Easy (15 Dec 2026), so a desktop
+  // student can check with Enter, rate and press Enter for Next without the mouse.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const opt = OPTIONS[Number(e.key) - 1];
+      if (!opt || !/^[123]$/.test(e.key)) return;
+      e.preventDefault();
+      onRate(opt.value);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onRate]);
+
   return (
     <div>
       <div style={{ font: '500 10px/1 var(--font-mono)', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--ink3)' }}>

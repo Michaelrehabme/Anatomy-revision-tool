@@ -10,6 +10,8 @@ import { ConfidenceButtons } from '../shared/ConfidenceButtons';
 import { Button } from '../shared/Button';
 import { DesktopQuestionLayout, GlanceFacts, StageWords } from '../shared/DesktopQuestionLayout';
 import { ExamAnswerFooter } from '../shared/ExamAnswerFooter';
+import { CHOICE_TEXT_CLASS, desktopChoiceLayout } from '../shared/desktopChoices';
+import { useEnterKey } from '../shared/useEnterKey';
 
 export interface OinaAnswerParams {
   structureId: string;
@@ -77,10 +79,24 @@ export function OinaSelectSession({ question, onAnswer, onNext, examMode }: Oina
 
   const total = question.correctIndices.length;
 
+  // Enter checks once something is picked (Space still ticks a choice), then goes to Next once rated.
+  useEnterKey(() => {
+    if (examMode) return false;
+    if (!checked && selectedIndices.size > 0) {
+      setChecked(true);
+      return true;
+    }
+    if (checked && rated) {
+      onNext();
+      return true;
+    }
+    return false;
+  });
+
   return (
     <DesktopQuestionLayout stage={<StageWords label={<>{factEyebrow(question.promptKind)} · {total === 1 ? '1 correct answer' : `${total} correct answers`}</>} prompt={question.prompt} />}>
 
-          <div className="grid grid-cols-2 gap-4" role="group" aria-label="Answers — choose every one that applies" onKeyDown={moveFocusWithArrows}>
+          <div className={desktopChoiceLayout(question.choices, 'text-lg').group} role="group" aria-label="Answers — choose every one that applies" onKeyDown={moveFocusWithArrows}>
             {question.choices.map((choice, index) => {
               const isSelected = selectedIndices.has(index);
               const isCorrectChoice = question.correctIndices.includes(index);
@@ -115,7 +131,7 @@ export function OinaSelectSession({ question, onAnswer, onNext, examMode }: Oina
                   disabled={checked}
                   aria-pressed={isSelected}
                   onClick={() => toggleIndex(index)}
-                  className="flex min-h-[64px] items-center gap-3.5 rounded-[3px] px-6 text-left text-lg disabled:cursor-default"
+                  className={`flex ${desktopChoiceLayout(question.choices, 'text-lg').button} items-center gap-3.5 rounded-[3px] px-6 text-left disabled:cursor-default`}
                   style={{ border, background, color }}
                 >
                   <span
@@ -128,7 +144,7 @@ export function OinaSelectSession({ question, onAnswer, onNext, examMode }: Oina
                     {/* The tick is decoration: aria-pressed says it, and a glyph in the name would be read as "check mark". */}
                   {isSelected && <span aria-hidden="true" style={{ color: background === 'transparent' ? color : background, fontSize: 13 }}>✓</span>}
                   </span>
-                  <span className="flex-1">
+                  <span className={CHOICE_TEXT_CLASS}>
                     {choice}
                     {revealing && choiceRevealNote(isCorrectChoice, isSelected) && (
                     <span className="sr-only"> ({choiceRevealNote(isCorrectChoice, isSelected)})</span>
