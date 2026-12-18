@@ -1,13 +1,16 @@
+import { useState } from 'react';
+import { GAMES, GAME_ORDER, RELEASED, canPlay, type GameId } from '../../lib/games/catalog';
+import { loadReviewsMode, saveReviewsMode, type ReviewsMode } from '../../lib/games/rules';
+import { GameIcon } from './GameIcon';
+
 /**
- * The Games tab before any game is out (owner, 18 Dec 2026): a "Coming soon"
- * sticker and the first game to be released, Sprint Lane, and nothing else.
- * Later games are added here one at a time as each is released, so the tab
- * never lists a game nobody can play yet beyond the next one. Concepts doc:
- * https://claude.ai/artifact/9vETfCex5fT9RwE3KHTG2K
+ * The Games hub (owner, 18 Dec 2026). The "Count towards my reviews" setting
+ * sits at the top and covers every game; under it, a card per game. A game
+ * not yet released shows "Soon"; an admin can still open it to test.
  */
 export const INSTAGRAM_URL = 'https://www.instagram.com/nearys_sportrehab/';
 
-export function ComingSoonSticker({ small = false }: { small?: boolean }) {
+export function ComingSoonSticker({ small = false, label }: { small?: boolean; label?: string }) {
   return (
     <span
       className="inline-flex flex-none items-center rounded-full"
@@ -21,80 +24,119 @@ export function ComingSoonSticker({ small = false }: { small?: boolean }) {
         border: '1px solid var(--acc)',
       }}
     >
-      {small ? 'Soon' : 'Coming soon'}
+      {label ?? (small ? 'Soon' : 'Coming soon')}
     </span>
   );
 }
 
-/** Racing lanes to a finish line: the Sprint Lane icon from the game previews. */
-function SprintLaneIcon({ size }: { size: number }) {
+const REVIEW_OPTIONS: { value: ReviewsMode; label: string; line: string }[] = [
+  { value: 'both', label: 'Yes', line: 'Right answers move a question back in your reviews; wrong ones bring it forward.' },
+  { value: 'back', label: 'Right only', line: 'Right answers move a question back. Wrong ones are left alone.' },
+  { value: 'off', label: 'Off', line: 'Games never change your reviews.' },
+];
+
+export function ReviewsSetting({ userId, compact }: { userId: string | null; compact: boolean }) {
+  const [mode, setMode] = useState<ReviewsMode>(() => loadReviewsMode(userId));
+  const current = REVIEW_OPTIONS.find((o) => o.value === mode)!;
   return (
-    <div
-      aria-hidden="true"
-      className="grid flex-none place-items-center"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), background: 'var(--accs)' }}
-    >
-      <svg viewBox="0 0 48 48" width={size * 0.68} height={size * 0.68} fill="none" strokeLinecap="round">
-        <path d="M5 13h26M5 24h18M5 35h30" stroke="var(--ink3)" strokeWidth="3" strokeDasharray="1 6" />
-        <circle cx="33" cy="13" r="5" fill="var(--acc)" />
-        <circle cx="25" cy="24" r="5" fill="var(--ink3)" />
-        <circle cx="37" cy="35" r="5" fill="var(--ink3)" />
-        <path d="M43 6v36" stroke="var(--ink)" strokeWidth="3" />
-      </svg>
+    <div className={`${compact ? 'p-3.5' : 'p-4'} rounded-[14px]`} style={{ background: 'var(--sf)', border: '1px solid var(--line)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span style={{ font: '600 14.5px/1.2 var(--font-ui)', color: 'var(--ink)' }}>Count towards my reviews</span>
+        <div className="flex gap-1 rounded-full p-1" role="radiogroup" aria-label="Count towards my reviews" style={{ background: 'var(--pg)', border: '1px solid var(--line)' }}>
+          {REVIEW_OPTIONS.map((o) => {
+            const on = o.value === mode;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  setMode(o.value);
+                  saveReviewsMode(userId, o.value);
+                }}
+                className="min-h-[34px] rounded-full border-0 px-3"
+                style={{ font: `${on ? 600 : 500} 13px/1 var(--font-ui)`, background: on ? 'var(--acc-fill)' : 'transparent', color: on ? 'var(--onacc)' : 'var(--ink2)' }}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p className="m-0 mt-2 text-[13px] leading-snug" style={{ color: 'var(--ink3)' }}>
+        {current.line} Pass the Patella and Clue Ladder don't change reviews.
+      </p>
     </div>
   );
 }
 
-export function GamesComingSoon({ compact = false }: { compact?: boolean }) {
+export function GamesComingSoon({ compact = false, userId = null, isAdmin = false, onOpen }: { compact?: boolean; userId?: string | null; isAdmin?: boolean; onOpen?: (id: GameId) => void }) {
+  const anyOut = RELEASED.size > 0;
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-3">
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 500,
-            fontSize: compact ? 30 : 52,
-            lineHeight: 1.02,
-            letterSpacing: compact ? '-.02em' : '-.026em',
-            margin: 0,
-          }}
-        >
+        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: compact ? 30 : 52, lineHeight: 1.02, letterSpacing: compact ? '-.02em' : '-.026em', margin: 0 }}>
           Games
         </h1>
-        <ComingSoonSticker />
+        {!anyOut && <ComingSoonSticker />}
       </div>
-      <p className={compact ? 'mt-2 text-[14.5px] leading-snug' : 'mt-4 max-w-[560px] text-lg leading-relaxed'} style={{ color: 'var(--ink2)' }}>
-        Quick quiz games built from the questions you already revise. Play against bots on your own, or with your class.
+      <p className={compact ? 'mt-2 text-[14.5px] leading-snug' : 'mt-4 max-w-[640px] text-lg leading-relaxed'} style={{ color: 'var(--ink2)' }}>
+        Quick quiz games built from the questions you already revise. Play against bots on your own, with your own settings.
       </p>
 
-      <div
-        className={`${compact ? 'mt-6 p-4' : 'mt-10 max-w-[560px] p-6'} flex flex-col gap-4 rounded-[14px]`}
-        style={{ background: 'var(--sf)', border: '1px solid var(--line)' }}
-      >
-        <div className="flex items-center gap-4">
-          <SprintLaneIcon size={compact ? 56 : 72} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: compact ? 20 : 24 }}>Sprint Lane</span>
-              <ComingSoonSticker small />
-            </div>
-            <div className="mt-1" style={{ font: '400 12px/1.3 var(--font-mono)', color: 'var(--ink3)' }}>
-              Solo against bots, or with your class
-            </div>
-          </div>
+      {(anyOut || isAdmin) && (
+        <div className={compact ? 'mt-5' : 'mt-8 max-w-[760px]'}>
+          <ReviewsSetting userId={userId} compact={compact} />
         </div>
-        <p className={compact ? 'text-[14px] leading-snug' : 'text-base leading-relaxed'} style={{ color: 'var(--ink2)', margin: 0 }}>
-          A race down your own lane. Each right answer moves you forward, and a quick right answer moves you further. First to the finish wins.
-        </p>
+      )}
+
+      <div className={`${compact ? 'mt-5 gap-3' : 'mt-6 max-w-[760px] gap-3.5'} grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'}`}>
+        {GAME_ORDER.filter((id) => anyOut || isAdmin || id === 'sprint').map((id) => {
+          const game = GAMES[id];
+          const playable = canPlay(id, isAdmin);
+          const testing = playable && !RELEASED.has(id);
+          return (
+            <div key={id} className="flex flex-col gap-3 rounded-[14px] p-4" style={{ background: 'var(--sf)', border: '1px solid var(--line)' }}>
+              <div className="flex items-center gap-3.5">
+                <GameIcon id={id} size={compact ? 52 : 60} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: compact ? 19 : 21 }}>{game.title}</span>
+                    {!RELEASED.has(id) && <ComingSoonSticker small />}
+                  </div>
+                  <div className="mt-1" style={{ font: '400 12px/1.3 var(--font-mono)', color: 'var(--ink3)' }}>
+                    {game.players}
+                  </div>
+                </div>
+              </div>
+              <p className="m-0 text-[14px] leading-snug" style={{ color: 'var(--ink2)' }}>
+                {game.tagline}
+              </p>
+              {playable && onOpen && (
+                <button
+                  type="button"
+                  onClick={() => onOpen(id)}
+                  className="min-h-[44px] rounded-[12px] border-0"
+                  style={{ font: '600 15px/1 var(--font-ui)', background: 'var(--acc-fill)', color: 'var(--onacc)' }}
+                >
+                  {testing ? 'Play (admin test)' : 'Play'}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      <p className={compact ? 'mt-5 text-[13.5px] leading-snug' : 'mt-6 max-w-[560px] text-[15px] leading-relaxed'} style={{ color: 'var(--ink3)' }}>
-        Want to try it before it's out?{' '}
-        <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--accd)' }}>
-          Message us on Instagram
-        </a>{' '}
-        to join the early testers.
-      </p>
+      {!anyOut && (
+        <p className={compact ? 'mt-5 text-[13.5px] leading-snug' : 'mt-6 max-w-[640px] text-[15px] leading-relaxed'} style={{ color: 'var(--ink3)' }}>
+          Want to try it before it's out?{' '}
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--accd)' }}>
+            Message us on Instagram
+          </a>{' '}
+          to join the early testers.
+        </p>
+      )}
     </div>
   );
 }
