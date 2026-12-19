@@ -34,7 +34,9 @@
 // file names.
 // 2026-12-16a: the shoulder joints in the current look, the extensor retinaculum
 // reframed and flexor hallucis longus seen from below, under existing file names.
-export const ANATOMY_CACHE_VERSION = '2026-12-16a';
+// 2026-12-19a: the MTP joint asked from above, below and its two sides, under
+// names the 90 and 270 degree pictures already had.
+export const ANATOMY_CACHE_VERSION = '2026-12-19a';
 
 export const ANATOMY_CACHE_NAME = `locusmsk-anatomy-images-${ANATOMY_CACHE_VERSION}`;
 

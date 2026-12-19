@@ -93,6 +93,18 @@ describe('buildLocateQuestions', () => {
     expect(frames('flexor-hallucis-longus').has('muscle-flexor-hallucis-longus-a000d090-context')).toBe(true);
   });
 
+  it('asks the MTP joint once, from above, below and its two sides only', () => {
+    // Owner, 19 Dec 2026: the oblique angles overlapped all five joints, and "a
+    // dorsal/ medial/ lateral or plantar view is needed".
+    const qs = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES).filter((q) => q.targetStructureId === 'metatarsophalangeal-joint');
+    expect(qs).toHaveLength(1);
+    const ids = ['a000u090', 'a000d090', 'a090', 'a270'].map((s) => `joint-metatarsophalangeal-joint-${s}-plate`);
+    expect(new Set([qs[0].imageId, ...(qs[0].frameImageIds ?? [])])).toEqual(new Set(ids));
+    // It opens on the frame where the joints trace largest.
+    const areaIn = (id: string) => (imagesById.get(id)!.hotspots ?? []).find((h) => h.structureId === 'metatarsophalangeal-joint')!.area;
+    expect(areaIn(qs[0].imageId)).toBe(Math.max(...ids.map(areaIn)));
+  });
+
   it('still builds a locate question for most of the dataset', () => {
     const q = buildLocateQuestions(ALL_STRUCTURES, ALL_IMAGES);
     // HOW MANY STRUCTURES, not how many questions. The raw count was a fair
