@@ -31,9 +31,9 @@ export interface Correction {
 export const CORRECTIONS: readonly Correction[] = [
   {
     date: '2026-12-19',
-    structure: 'C7 spinous process and medial epicondyle of femur',
+    structure: 'Landmarks and joints (C7 spinous process, medial epicondyle of femur and others)',
     kind: 'Fact',
-    change: 'Their written clues no longer offer a second right answer: the bifid spinous processes also take the nuchal ligament, and the medial condyle of the tibia also takes the medial collateral ligament.',
+    change: 'No longer asked from a one-line written clue such as "Nuchal ligament attaches here", which often fitted another choice too (the bifid spinous processes also take the nuchal ligament). They are asked from their pictures instead.',
     found: 'Student report',
   },
   {

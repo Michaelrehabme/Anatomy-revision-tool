@@ -4,7 +4,7 @@ import { areasOf, isBone, isLandmark, isLigament, isMuscle } from '../../types/s
 import { buildIdentifyClue, clueAlsoFits, namesStructure } from '../facts';
 import { buildIndexes } from '../indexes';
 import { createRng } from '../rng';
-import { buildMcqQuestions, ligamentClueAlsoFits } from '../questionGenerators/mcq';
+import { buildMcqQuestions } from '../questionGenerators/mcq';
 import { alsoAttachesToAll } from '../questionGenerators/ligamentClue';
 import { buildMultiSelectQuestions } from '../questionGenerators/multiSelect';
 import { buildClinicalQuestions } from '../questionGenerators/clinical';
@@ -199,30 +199,23 @@ describe('a ligament attaches to a part of a bone, where the app holds the part'
   });
 });
 
-describe('a clue about a shared ligament (student report, 18 Dec 2026)', () => {
-  const indexes = buildIndexes(ALL_STRUCTURES);
-  const textQuestion = (id: string, seed: number) =>
-    buildMcqQuestions(ALL_STRUCTURES, ALL_IMAGES, indexes, createRng(seed), { promptKinds: ['identify'] }).find(
-      (q) => q.id === `mcq-${id}-identify-text`,
-    );
-
-  it('never offers the bifid spinous process beside "Nuchal ligament attaches here"', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const q = textQuestion('c7-spinous-process', seed);
-      if (q) expect(q.choices).not.toContain('Bifid Spinous Process');
-    }
+describe('landmarks and joints are not asked by written clue (owner, 19 Dec 2026)', () => {
+  it('asks no "Name the structure" question of a landmark or a joint', () => {
+    const indexes = buildIndexes(ALL_STRUCTURES);
+    const asked = buildMcqQuestions(ALL_STRUCTURES, ALL_IMAGES, indexes, createRng(1), { promptKinds: ['identify'] })
+      .filter((q) => q.id.endsWith('-identify-text'))
+      .map((q) => ALL_STRUCTURES.find((s) => s.id === q.structureId)!)
+      .filter((s) => s.category === 'landmark' || s.category === 'joint')
+      .map((s) => s.id);
+    expect(asked).toEqual([]);
   });
 
-  it('never offers the medial condyle of the tibia beside the MCL clue for the femoral epicondyle', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const q = textQuestion('medial-epicondyle-femur', seed);
-      if (q) expect(q.choices).not.toContain('Medial Condyle of Tibia');
-    }
-  });
-
-  it('keeps a clue with something else to go on: the inguinal ligament plus sartorius is still the ASIS', () => {
-    const asis = ALL_STRUCTURES.find((s) => s.id === 'asis')!;
-    const tubercle = ALL_STRUCTURES.find((s) => s.id === 'pubic-tubercle')!;
-    expect(ligamentClueAlsoFits(asis, tubercle, indexes.byId)).toBe(false);
+  it('still asks them from their pictures', () => {
+    const c7 = ALL_STRUCTURES.filter((s) => s.id === 'c7-spinous-process');
+    const qs = buildMcqQuestions(c7, ALL_IMAGES, buildIndexes(ALL_STRUCTURES), createRng(1), {
+      promptKinds: ['identify'],
+      distractorPool: ALL_STRUCTURES,
+    });
+    expect(qs.some((q) => q.promptImageId)).toBe(true);
   });
 });
