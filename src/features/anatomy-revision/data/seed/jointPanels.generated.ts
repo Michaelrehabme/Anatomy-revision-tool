@@ -18,6 +18,8 @@ export interface JointPanel {
   view: ViewType;
   /** Degrees around the vertical axis; 0 is anterior. */
   angle: number;
+  /** On a tilted view only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   width: number;
   height: number;
 }
@@ -210,16 +212,10 @@ export const JOINT_PANELS: JointPanel[] = [
   { structureId: 'metacarpophalangeal-joint', name: "Metacarpophalangeal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'lateral', angle: 270, width: 1600, height: 1600 },
   { structureId: 'metacarpophalangeal-joint', name: "Metacarpophalangeal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'anterolateral', angle: 300, width: 1600, height: 1600 },
   { structureId: 'metacarpophalangeal-joint', name: "Metacarpophalangeal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'anterolateral', angle: 330, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterior', angle: 0, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anteromedial', angle: 30, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anteromedial', angle: 60, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'posteromedial', angle: 120, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'posteromedial', angle: 150, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'posterior', angle: 180, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'posterolateral', angle: 210, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'lateral', angle: 270, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 300, width: 1600, height: 1600 },
-  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'anterolateral', angle: 330, width: 1600, height: 1600 },
+  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'medial', angle: 90, width: 1383, height: 444 },
+  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'lateral', angle: 270, width: 1383, height: 444 },
+  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'plantar', angle: 0, elevation: -90, width: 697, height: 1469 },
+  { structureId: 'metatarsophalangeal-joint', name: "Metatarsophalangeal Joint", region: 'lower-leg-foot', subregion: 'ankle-foot', view: 'dorsal', angle: 0, elevation: 90, width: 697, height: 1469 },
   { structureId: 'midcarpal-joint', name: "Midcarpal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'anterior', angle: 0, width: 1600, height: 1600 },
   { structureId: 'midcarpal-joint', name: "Midcarpal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'anteromedial', angle: 30, width: 1600, height: 1600 },
   { structureId: 'midcarpal-joint', name: "Midcarpal Joint", region: 'forearm-hand', subregion: 'wrist-hand', view: 'anteromedial', angle: 60, width: 1600, height: 1600 },

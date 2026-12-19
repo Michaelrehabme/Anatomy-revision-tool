@@ -162,7 +162,9 @@ const ALL_IMAGE_ASSETS: AnatomyImageAsset[] = [
     // the `-aNNN-` segment, locate asks once per set, and identify opens on
     // one frame of it. Named views alone could not do this — two of the twelve
     // angles share a name, so the ids collided.
-    const slug = `a${String(panel.angle).padStart(3, '0')}`;
+    // A tilted view adds "uEEE" / "dEEE" (camera above or below) and joins the set.
+    const tilt = panel.elevation ? `${panel.elevation > 0 ? 'u' : 'd'}${String(Math.abs(panel.elevation)).padStart(3, '0')}` : '';
+    const slug = `a${String(panel.angle).padStart(3, '0')}${tilt}`;
     const id = `joint-${panel.structureId}-${slug}-plate`;
     return {
       id,

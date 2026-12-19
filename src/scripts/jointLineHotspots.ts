@@ -176,7 +176,15 @@ function withoutFlecks(mask: BinaryMask, width: number, floor: number): BinaryMa
 }
 
 /** "view-06" is the sixth 15-degree step, so 90 degrees. */
-const angleOfView = (view: string): number => (Number(view.replace('view-', '')) * 15) % 360;
+const angleOfView = (view: string): number => (Number(view.slice(5, 7)) * 15) % 360;
+/**
+ * A TILTED VIEW is a folder "view-NN-uEEE" or "view-NN-dEEE": the camera EEE
+ * degrees above or below the horizontal at that angle (renderJointMasks.py spec
+ * `elevation`). It joins the joint's rotation set as "aNNNuEEE" /
+ * "aNNNdEEE" (lib/rotationFrames.ts). Looking down is the dorsum, looking up the
+ * sole: the MTP joint is asked from those and its two sides (owner, 19 Dec 2026).
+ */
+const tiltOfView = (view: string): string => /-([ud]\d{3})$/.exec(view)?.[1] ?? '';
 
 /** "a090", the segment that makes a set of frames one picture (lib/rotationFrames.ts). */
 const angleSlug = (angle: number): string => `a${String(angle).padStart(3, '0')}`;
@@ -314,7 +322,7 @@ for (const jointId of jointIds) {
     // Every angle has a name (lib/viewForAngle.ts); this only ever checked that
     // the frame was one of the twelve.
     if (angle % 30 === 0) {
-      v2Images[`joint-${jointId}-${angleSlug(angle)}-plate`] = {
+      v2Images[`joint-${jointId}-${angleSlug(angle)}${tiltOfView(view)}-plate`] = {
         width: line.width,
         height: line.height,
         hotspots: {
