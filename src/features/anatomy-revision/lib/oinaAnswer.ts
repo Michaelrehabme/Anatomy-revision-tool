@@ -221,8 +221,11 @@ export function acceptedVariantsFor(promptKind: PromptKind, raw: string, limb?: 
     // labrum", "Sternum & costal cartilages 1-6") is answered correctly by
     // naming either. Split on the ampersand only — " and " runs through the
     // middle of single attachment names ("Medial and lateral sides of the
-    // base of ...") and splitting there would produce fragments.
-    for (const part of withoutParens.split(/\s+&\s+/)) {
+    // base of ...") and splitting there would produce fragments. The one
+    // " and " that does join two sites is "and surrounding": "Obturator
+    // membrane and surrounding hip bone" is answered by "obturator membrane"
+    // (student report, 18 Dec 2026).
+    for (const part of withoutParens.split(/\s+&\s+|\s+and\s+(?=surrounding\b)/i)) {
       if (gradingTokens(part).length >= 2) add(part);
     }
     // Clinical names for the same site. See ATTACHMENT_SYNONYMS for why only

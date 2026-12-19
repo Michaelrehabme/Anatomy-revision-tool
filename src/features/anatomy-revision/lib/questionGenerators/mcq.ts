@@ -1,4 +1,4 @@
-import { isMuscle, isBone, isJoint, isLigament, JOINT_TYPE_LABELS } from '../../types/structure';
+import { isMuscle, isBone, isJoint, isLandmark, isLigament, JOINT_TYPE_LABELS } from '../../types/structure';
 import type { AnatomyStructure } from '../../types/structure';
 import type { AnatomyImageAsset } from '../../types/image';
 import type { MCQQuestion, PromptKind } from '../../types/question';
@@ -229,7 +229,16 @@ function buildOne(
     // A redrawn ligament's written question is its attachment lines (above),
     // never this older one-line clue.
     const redrawnLigament = isLigament(structure) && !!structure.eligibility.redrawOnly;
-    if (!isBone(structure) && !sharedBoneList && !sharedClue && !redrawnLigament) {
+    // Landmarks and joints are not asked by written clue either (owner, 19 Dec
+    // 2026, after a student report: "Name the structure: Nuchal ligament
+    // attaches here" is "far too vague"). One fact rarely picks a landmark
+    // out (the bifid spinous processes take the nuchal ligament too), "hinge
+    // joint — Flexion; Extension" fits six joints, and the owner does not
+    // learn structures that way. Their pictures ask about them, by name and by
+    // tap. Every one has pictures except the ankle mortise, which keeps its
+    // flashcard and fact questions.
+    const landmarkOrJoint = isLandmark(structure) || isJoint(structure);
+    if (!isBone(structure) && !landmarkOrJoint && !sharedBoneList && !sharedClue && !redrawnLigament) {
       // A wrong answer the clue describes just as well is a second right
       // answer: "attaches to: pelvis" beside four more ligaments of the pelvis
       // (8 Oct 2026). The picture questions below keep the first pick — there

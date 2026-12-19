@@ -57,13 +57,10 @@ describe('buildMcqQuestions (joints, CR-014)', () => {
     }
   });
 
-  it('generates a text-clue identify question for a joint (unlike bones, which skip this variant)', () => {
+  it('asks no text-clue identify question of a joint, like bones (owner, 19 Dec 2026)', () => {
     const indexes = buildIndexes(FIXTURE);
     const result = buildMcqQuestions(FIXTURE, [], indexes, createRng(2));
-    const q = result.find((r) => r.id === 'mcq-humeroulnar-joint-identify-text');
-    expect(q).toBeDefined();
-    if (!q || !isMcqQuestion(q)) return;
-    expect(q.choices[q.correctIndex]).toBe('Humeroulnar Joint');
+    expect(result.find((r) => r.id === 'mcq-humeroulnar-joint-identify-text')).toBeUndefined();
   });
 
   it('draws joint-type distractors from other joints, never duplicating the correct answer', () => {

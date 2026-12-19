@@ -30,6 +30,20 @@ export interface Correction {
 
 export const CORRECTIONS: readonly Correction[] = [
   {
+    date: '2026-12-19',
+    structure: 'Landmarks and joints (C7 spinous process, medial epicondyle of femur and others)',
+    kind: 'Fact',
+    change: 'No longer asked from a one-line written clue such as "Nuchal ligament attaches here", which often fitted another choice too (the bifid spinous processes also take the nuchal ligament). They are asked from their pictures instead.',
+    found: 'Student report',
+  },
+  {
+    date: '2026-12-19',
+    structure: 'Obturator internus',
+    kind: 'Fact',
+    change: 'Typing "Obturator membrane" for its origin is now accepted; it arises from the membrane and the hip bone around it.',
+    found: 'Student report',
+  },
+  {
     date: '2026-12-16',
     structure: 'Ligaments named by abbreviation (ACL, PCL, MCL, LCL, ATFL and others)',
     kind: 'Fact',

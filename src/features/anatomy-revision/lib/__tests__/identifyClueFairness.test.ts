@@ -198,3 +198,24 @@ describe('a ligament attaches to a part of a bone, where the app holds the part'
     expect(both.map((l) => l.id)).toEqual([]);
   });
 });
+
+describe('landmarks and joints are not asked by written clue (owner, 19 Dec 2026)', () => {
+  it('asks no "Name the structure" question of a landmark or a joint', () => {
+    const indexes = buildIndexes(ALL_STRUCTURES);
+    const asked = buildMcqQuestions(ALL_STRUCTURES, ALL_IMAGES, indexes, createRng(1), { promptKinds: ['identify'] })
+      .filter((q) => q.id.endsWith('-identify-text'))
+      .map((q) => ALL_STRUCTURES.find((s) => s.id === q.structureId)!)
+      .filter((s) => s.category === 'landmark' || s.category === 'joint')
+      .map((s) => s.id);
+    expect(asked).toEqual([]);
+  });
+
+  it('still asks them from their pictures', () => {
+    const c7 = ALL_STRUCTURES.filter((s) => s.id === 'c7-spinous-process');
+    const qs = buildMcqQuestions(c7, ALL_IMAGES, buildIndexes(ALL_STRUCTURES), createRng(1), {
+      promptKinds: ['identify'],
+      distractorPool: ALL_STRUCTURES,
+    });
+    expect(qs.some((q) => q.promptImageId)).toBe(true);
+  });
+});
