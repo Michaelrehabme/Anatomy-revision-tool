@@ -6,6 +6,7 @@ import { StudySession } from '../anatomy-revision/components/StudySession/StudyS
 import { MobileStudySession } from '../anatomy-revision/components/mobile/MobileStudySession';
 import { useTrackStep } from '../feedback/useTrackStep';
 import { buildTrialSet, TRIAL_TYPES } from './trialSet';
+import { RatingPreviewContext } from '../anatomy-revision/components/shared/ratingPreview';
 
 /**
  * /try: the trial session, for a visitor with no account (trialSet.ts says
@@ -47,11 +48,16 @@ export default function TrialSession({ content, isDesktop }: { content: AnatomyC
   const leave = () => navigate('/');
 
   if (session.phase === 'in-progress') {
-    return isDesktop ? (
-      <StudySession session={session} content={content} onEnd={leave} onBackToSetup={leave} />
-    ) : (
-      // A structure's card states its facts, which need an account: nothing to open.
-      <MobileStudySession session={session} content={content} onEnd={leave} onBackToSetup={leave} onOpenMuscle={() => undefined} />
+    // The confidence buttons show the real days a first answer gets, as in the app.
+    return (
+      <RatingPreviewContext.Provider value={session.previewDays}>
+        {isDesktop ? (
+          <StudySession session={session} content={content} onEnd={leave} onBackToSetup={leave} />
+        ) : (
+          // A structure's card states its facts, which need an account: nothing to open.
+          <MobileStudySession session={session} content={content} onEnd={leave} onBackToSetup={leave} onOpenMuscle={() => undefined} />
+        )}
+      </RatingPreviewContext.Provider>
     );
   }
 
