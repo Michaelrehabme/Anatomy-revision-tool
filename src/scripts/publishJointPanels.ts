@@ -40,7 +40,15 @@ const OUT_DIR = `${ROOT}/public/anatomy/joints`;
 const OUT_TS = `${ROOT}/src/features/anatomy-revision/data/seed/jointPanels.generated.ts`;
 
 /** "view-06" is the sixth 15-degree step, so 90 degrees. */
-const angleOfView = (view: string): number => (Number(view.replace('view-', '')) * 15) % 360;
+const angleOfView = (view: string): number => (Number(view.slice(5, 7)) * 15) % 360;
+/**
+ * A TILTED VIEW is a folder "view-NN-uEEE" or "view-NN-dEEE": the camera EEE
+ * degrees above or below the horizontal at that angle (renderJointMasks.py spec
+ * `elevation`). It joins the joint's rotation set as "aNNNuEEE" /
+ * "aNNNdEEE" (lib/rotationFrames.ts). Looking down is the dorsum, looking up the
+ * sole: the MTP joint is asked from those and its two sides (owner, 19 Dec 2026).
+ */
+const tiltOfView = (view: string): string => /-([ud]\d{3})$/.exec(view)?.[1] ?? '';
 
 /** "a090", the segment that makes a set of frames one picture (lib/rotationFrames.ts). */
 const angleSlug = (angle: number): string => `a${String(angle).padStart(3, '0')}`;
@@ -99,6 +107,8 @@ mkdirSync(OUT_DIR, { recursive: true });
 interface Row {
   /** Degrees around the vertical axis; 0 is anterior. Makes each frame its own picture. */
   angle: number;
+  /** On a tilted view only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   structureId: string;
   name: string;
   region: string;
@@ -125,10 +135,15 @@ for (const jointId of readdirSync(masksRoot).sort()) {
     continue;
   }
 
-  for (const viewDir of VIEW_DIRS) {
+  const tilted = existsSync(join(masksRoot, jointId))
+    ? readdirSync(join(masksRoot, jointId)).filter((d) => /^view-\d\d-[ud]\d{3}$/.test(d)).sort()
+    : [];
+  for (const viewDir of [...VIEW_DIRS, ...tilted]) {
     const angle = angleOfView(viewDir);
-    const viewName = viewForAngle(angle, midlineJoints.has(jointId));
-    const imageId = `joint-${jointId}-${angleSlug(angle)}-plate`;
+    const tilt = tiltOfView(viewDir);
+    const viewName = tilt ? (tilt[0] === 'u' ? 'dorsal' : 'plantar') : viewForAngle(angle, midlineJoints.has(jointId));
+    const slug = `${angleSlug(angle)}${tilt}`;
+    const imageId = `joint-${jointId}-${slug}-plate`;
     if (!withBands.has(imageId)) {
       skipped.push(`${jointId} ${angle}\u00b0: joint line not visible from here`);
       continue;
@@ -140,7 +155,7 @@ for (const jointId of readdirSync(masksRoot).sort()) {
       continue;
     }
 
-    const dest = join(OUT_DIR, `${jointId}-${angleSlug(angle)}-plate.webp`);
+    const dest = join(OUT_DIR, `${jointId}-${slug}-plate.webp`);
     // Flattened onto the same near-white the region plates use. A transparent
     // PNG would composite against whatever card colour is behind it, and the
     // bone is nearly white, so on a light card the skeleton would vanish.
@@ -159,6 +174,7 @@ for (const jointId of readdirSync(masksRoot).sort()) {
       subregion: joint.subregion,
       view: viewName,
       angle,
+      ...(tilt ? { elevation: (tilt[0] === 'u' ? 1 : -1) * Number(tilt.slice(1)) } : {}),
       width: info.width,
       height: info.height,
     });
@@ -170,6 +186,7 @@ const body = rows
     (r) =>
       `  { structureId: '${r.structureId}', name: ${JSON.stringify(r.name)}, ` +
       `region: '${r.region}', subregion: '${r.subregion}', view: '${r.view}', angle: ${r.angle}, ` +
+      (r.elevation !== undefined ? `elevation: ${r.elevation}, ` : '') +
       `width: ${r.width}, height: ${r.height} },`,
   )
   .join('\n');
@@ -196,6 +213,8 @@ export interface JointPanel {
   view: ViewType;
   /** Degrees around the vertical axis; 0 is anterior. */
   angle: number;
+  /** On a tilted view only: degrees above (+) or below (-) the horizontal. */
+  elevation?: number;
   width: number;
   height: number;
 }
