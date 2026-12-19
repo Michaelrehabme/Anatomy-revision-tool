@@ -354,6 +354,8 @@ function App() {
     if (saved) setSelectedAreas(new Set(saved.filter((a) => entitledAreas.includes(a))));
   }, [userId, entitlement.loading, entitledAreas]);
   const [streak, setStreak] = useState(0);
+  // Bumped when a finished game is filed as a session, so the streak is read again.
+  const [gamesSaved, setGamesSaved] = useState(0);
 
   useEffect(() => {
     if (!repository || !userId) return;
@@ -367,7 +369,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [repository, userId, session.phase]);
+  }, [repository, userId, session.phase, gamesSaved]);
 
   const mastery = useMastery(repository, userId);
 
@@ -1135,6 +1137,7 @@ function App() {
               onNavigateTab={mobileNavigate}
               guest={gamesGuest(isGuest)}
               onSignUp={() => navigate('/account')}
+              onSessionSaved={() => setGamesSaved((n) => n + 1)}
             />
           }
         />

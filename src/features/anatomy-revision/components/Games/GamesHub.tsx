@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { GAMES, GAMES_BY_ID, RELEASED_GAMES, gamesPreview, guestGame, listedGames, type GameId, type GameInfo } from '../../games/catalog';
+import { GAMES, GAMES_BY_ID, RELEASED_GAMES, guestGame, listedGames, type GameId, type GameInfo } from '../../games/catalog';
 import { GuestBanner } from './GuestBanner';
+import { useGamesPreview } from '../../hooks/useGamesPreview';
 import { REVIEW_CREDIT_LABELS, REVIEW_CREDIT_MODES, getReviewCreditMode, setReviewCreditMode, type ReviewCreditMode } from '../../games/settings';
 import { ComingSoonSticker, INSTAGRAM_URL } from './GamesComingSoon';
 import { GameIcon } from './GameIcon';
@@ -27,8 +28,9 @@ export function GamesHub({
   guest?: boolean;
   onSignUp?: () => void;
 }) {
+  const { preview } = useGamesPreview();
   const taster = guest ? guestGame() : null;
-  const listed = taster ? [{ game: GAMES_BY_ID.get(taster)!, playable: true }] : listedGames();
+  const listed = taster ? [{ game: GAMES_BY_ID.get(taster)!, playable: true }] : listedGames(RELEASED_GAMES, preview);
   const anyPlayable = listed.some((l) => l.playable);
   const noneReleased = RELEASED_GAMES.length === 0;
   const [howTo, setHowTo] = useState<GameInfo | null>(null);
@@ -49,9 +51,9 @@ export function GamesHub({
       <p className={compact ? 'mt-2 text-[14.5px] leading-snug' : 'mt-4 max-w-[560px] text-lg leading-relaxed'} style={{ color: 'var(--ink2)' }}>
         Quick quiz games built from the questions you already revise. Play against bots on your own, or with your class.
       </p>
-      {gamesPreview() && noneReleased && (
+      {preview && noneReleased && !guest && (
         <p className="mt-3 max-w-[560px] rounded-[10px] px-3 py-2 text-[13.5px]" style={{ background: 'var(--accs)', color: 'var(--accd)' }}>
-          Preview build: every game is playable here. Students see only Sprint Lane, marked Coming soon, until a game is released.
+          Preview: every game is playable for you here. Students see only Sprint Lane, marked Coming soon, until a game is released.
         </p>
       )}
 

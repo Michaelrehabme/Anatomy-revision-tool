@@ -2,7 +2,9 @@ import { Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { AnatomyRepository } from '../../data/repository';
 import type { AnatomyContent } from '../../hooks/useAnatomyContent';
-import { GAMES_BY_ID, GUEST_AREA, guestGame, isGameId, isPlayable, type GameId } from '../../games/catalog';
+import { CATEGORIES, type Category } from '../../types/structure';
+import { GAMES_BY_ID, GUEST_AREA, RELEASED_GAMES, guestGame, isGameId, isPlayable, type GameId } from '../../games/catalog';
+import { useGamesPreview } from '../../hooks/useGamesPreview';
 import { creditGameAnswer } from '../../games/reviewCredit';
 import { getGameChoices, getReviewCreditMode, hasSeenHowTo, markHowToSeen, saveGameChoices, type GameChoices } from '../../games/settings';
 import type { RevisionQuestion } from '../../types/question';
@@ -30,6 +32,8 @@ interface GameRouteProps {
   /** No account: only the guest game, one region, nothing saved. */
   guest?: boolean;
   onSignUp?: () => void;
+  /** A game was saved as a session, so the streak shown elsewhere should be read again. */
+  onSessionSaved?: () => void;
 }
 
 /**
@@ -38,7 +42,9 @@ interface GameRouteProps {
  */
 export function GameRoute(props: GameRouteProps) {
   const { gameId } = useParams();
-  if (!isGameId(gameId) || !isPlayable(gameId)) return <Navigate to="/games" replace />;
+  const { preview, loading } = useGamesPreview();
+  if (loading && !props.guest) return null;
+  if (!isGameId(gameId) || !isPlayable(gameId, RELEASED_GAMES, preview)) return <Navigate to="/games" replace />;
   if (props.guest) {
     if (gameId !== guestGame()) return <Navigate to="/games" replace />;
     // One region, the free one they already picked on this device if any. Nothing saved: no repository, no user.
@@ -48,7 +54,7 @@ export function GameRoute(props: GameRouteProps) {
   return <GameFlow key={gameId} gameId={gameId} {...props} />;
 }
 
-function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userId, onNavigateSection, onNavigateTab, guest, onSignUp }: GameRouteProps & { gameId: GameId }) {
+function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userId, onNavigateSection, onNavigateTab, guest, onSignUp, onSessionSaved }: GameRouteProps & { gameId: GameId }) {
   const game = GAMES_BY_ID.get(gameId)!;
   const navigate = useNavigate();
   const compact = !isDesktop;
@@ -74,7 +80,9 @@ function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userI
     [repository, userId, game.pushOnly],
   );
 
+  const startedAt = useRef('');
   const begin = () => {
+    startedAt.current = new Date().toISOString();
     sessionId.current = `game-${gameId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setRound((r) => r + 1);
     setPhase('play');
@@ -92,6 +100,31 @@ function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userI
     if (first) begin();
   };
 
+  /**
+   * A finished game is filed as a session (owner, 19 Dec 2026: games count
+   * towards the streak), whatever "Count towards my reviews" says: that
+   * setting is about review dates, not about having studied today. A game
+   * with no answer given is not filed. Guests save nothing.
+   */
+  const saveAsSession = (r: GameResult) => {
+    if (!repository || !userId || r.answered === 0) return;
+    const breakdownByCategory = Object.fromEntries(CATEGORIES.map((c) => [c, { total: 0, correct: 0 }])) as Record<Category, { total: number; correct: number }>;
+    void repository
+      .saveSessionSummary({
+        id: sessionId.current,
+        userId,
+        startedAt: startedAt.current || new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        questionTypes: [],
+        totalQuestions: r.answered,
+        correctCount: r.correct,
+        breakdownByCategory,
+        breakdownByRegion: {},
+        missedStructureIds: r.missed.map((m) => m.structureId),
+      })
+      .then(() => onSessionSaved?.(), (err) => console.error('Failed to save the game as a session:', err));
+  };
+
   const { Play } = GAME_MODULES[gameId];
   const body: ReactNode =
     phase === 'setup' ? (
@@ -107,6 +140,7 @@ function GameFlow({ gameId, isDesktop, content, entitledAreas, repository, userI
           compact={compact}
           credit={credit}
           onFinish={(r) => {
+            saveAsSession(r);
             setResult(r);
             setPhase('results');
           }}
