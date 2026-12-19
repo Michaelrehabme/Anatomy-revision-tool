@@ -390,3 +390,16 @@ describe('side, surface and aspect after a position word (student report, 14 Dec
     expect(matchesSlot('Medial surface of base of proximal phalanx of digit 5', accepted)).toBe(false);
   });
 });
+
+describe('"and surrounding" joins two sites (student report, 18 Dec 2026)', () => {
+  const accepted = acceptedVariantsFor('origin', 'Obturator membrane and surrounding hip bone');
+
+  it('accepts the obturator membrane alone for obturator internus', () => {
+    expect(matchesSlot('Obturator membrane', accepted)).toBe(true);
+    expect(matchesSlot('obturator membrane and surrounding hip bone', accepted)).toBe(true);
+  });
+
+  it('still wants more than "hip bone"', () => {
+    expect(matchesSlot('hip bone', accepted)).toBe(false);
+  });
+});

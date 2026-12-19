@@ -4,7 +4,7 @@ import { areasOf, isBone, isLandmark, isLigament, isMuscle } from '../../types/s
 import { buildIdentifyClue, clueAlsoFits, namesStructure } from '../facts';
 import { buildIndexes } from '../indexes';
 import { createRng } from '../rng';
-import { buildMcqQuestions } from '../questionGenerators/mcq';
+import { buildMcqQuestions, ligamentClueAlsoFits } from '../questionGenerators/mcq';
 import { alsoAttachesToAll } from '../questionGenerators/ligamentClue';
 import { buildMultiSelectQuestions } from '../questionGenerators/multiSelect';
 import { buildClinicalQuestions } from '../questionGenerators/clinical';
@@ -196,5 +196,33 @@ describe('a ligament attaches to a part of a bone, where the app holds the part'
       }),
     );
     expect(both.map((l) => l.id)).toEqual([]);
+  });
+});
+
+describe('a clue about a shared ligament (student report, 18 Dec 2026)', () => {
+  const indexes = buildIndexes(ALL_STRUCTURES);
+  const textQuestion = (id: string, seed: number) =>
+    buildMcqQuestions(ALL_STRUCTURES, ALL_IMAGES, indexes, createRng(seed), { promptKinds: ['identify'] }).find(
+      (q) => q.id === `mcq-${id}-identify-text`,
+    );
+
+  it('never offers the bifid spinous process beside "Nuchal ligament attaches here"', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const q = textQuestion('c7-spinous-process', seed);
+      if (q) expect(q.choices).not.toContain('Bifid Spinous Process');
+    }
+  });
+
+  it('never offers the medial condyle of the tibia beside the MCL clue for the femoral epicondyle', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const q = textQuestion('medial-epicondyle-femur', seed);
+      if (q) expect(q.choices).not.toContain('Medial Condyle of Tibia');
+    }
+  });
+
+  it('keeps a clue with something else to go on: the inguinal ligament plus sartorius is still the ASIS', () => {
+    const asis = ALL_STRUCTURES.find((s) => s.id === 'asis')!;
+    const tubercle = ALL_STRUCTURES.find((s) => s.id === 'pubic-tubercle')!;
+    expect(ligamentClueAlsoFits(asis, tubercle, indexes.byId)).toBe(false);
   });
 });

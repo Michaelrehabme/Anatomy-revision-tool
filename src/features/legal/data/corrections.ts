@@ -30,6 +30,20 @@ export interface Correction {
 
 export const CORRECTIONS: readonly Correction[] = [
   {
+    date: '2026-12-19',
+    structure: 'C7 spinous process and medial epicondyle of femur',
+    kind: 'Fact',
+    change: 'Their written clues no longer offer a second right answer: the bifid spinous processes also take the nuchal ligament, and the medial condyle of the tibia also takes the medial collateral ligament.',
+    found: 'Student report',
+  },
+  {
+    date: '2026-12-19',
+    structure: 'Obturator internus',
+    kind: 'Fact',
+    change: 'Typing "Obturator membrane" for its origin is now accepted; it arises from the membrane and the hip bone around it.',
+    found: 'Student report',
+  },
+  {
     date: '2026-12-16',
     structure: 'Ligaments named by abbreviation (ACL, PCL, MCL, LCL, ATFL and others)',
     kind: 'Fact',

@@ -226,6 +226,9 @@ function buildOne(
     // The same for anything else whose clue a neighbour shares word for word,
     // where a picture can ask instead: two plane joints that both glide.
     const sharedClue = promptImages.length > 0 && all.some((s) => s.id !== structure.id && clueAlsoFits(structure, s));
+    // A choice the clue fits as well, though not word for word, is a second
+    // right answer too: see ligamentClueAlsoFits.
+    const alsoFits = (s: AnatomyStructure) => clueAlsoFits(structure, s) || ligamentClueAlsoFits(structure, s, indexes.byId);
     // A redrawn ligament's written question is its attachment lines (above),
     // never this older one-line clue.
     const redrawnLigament = isLigament(structure) && !!structure.eligibility.redrawOnly;
@@ -237,7 +240,7 @@ function buildOne(
       // every clue question that never drew one, so nothing else moves.
       // "What muscle is this?" is answered by a muscle: a landmark or a bone
       // among its choices is a choice nobody would make.
-      const fair = (s: AnatomyStructure) => !clueAlsoFits(structure, s) && (!isMuscle(structure) || isMuscle(s));
+      const fair = (s: AnatomyStructure) => !alsoFits(s) && (!isMuscle(structure) || isMuscle(s));
       // Over the top-up pool too: a drill of one muscle draws every wrong
       // answer from there.
       const unfair = new Set([...all, ...(fallback ?? [])].filter((s) => s.id !== structure.id && !fair(s)).map((s) => s.name));
@@ -478,4 +481,50 @@ function clueAsLines(structure: AnatomyStructure): { prompt: string; promptLines
   const parts = clue.split(/;\s+/).map((part) => part.trim()).filter(Boolean);
   if (isJoint(structure) || isLigament(structure) || parts.length < 2) return { prompt: `Name the structure: ${clue}` };
   return { prompt: 'Name the structure:', promptLines: parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)) };
+}
+
+/**
+ * Whether every fact in a landmark's or joint's clue is about a ligament that
+ * the other structure's clue names too. "Nuchal ligament attaches here" is
+ * the C7 spinous process, and the bifid spinous processes of C2–C6 take the
+ * nuchal ligament as well (student report, 18 Dec 2026); "Medial collateral
+ * ligament of the knee attaches here" fits the medial condyle of the tibia
+ * as well as the femoral epicondyle. Such a choice is a second right answer.
+ * Every fact, so a clue with something else to go on ("Sartorius origin;
+ * Inguinal ligament attachment") can still offer the pubic tubercle.
+ * Ligaments only: a muscle's origin and insertion are different sites. A
+ * ligament's own question is asked from its attachments (ligamentIdentify).
+ */
+const ligamentPatterns = new WeakMap<ReadonlyMap<string, AnatomyStructure>, RegExp | null>();
+function ligamentNamePattern(loaded: ReadonlyMap<string, AnatomyStructure>): RegExp | null {
+  if (ligamentPatterns.has(loaded)) return ligamentPatterns.get(loaded)!;
+  const names = [...new Set([...loaded.values()].filter(isLigament).map((s) => s.name.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim()))]
+    .filter((n) => /\bligament\b/.test(n))
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = names.length ? new RegExp(`\\b(?:${names.join('|')})\\b`, 'g') : null;
+  ligamentPatterns.set(loaded, pattern);
+  return pattern;
+}
+
+/** The ligaments each fact of a structure's clue names, one set per fact. */
+const namedInClue = new WeakMap<AnatomyStructure, Set<string>[]>();
+function namedLigaments(s: AnatomyStructure, pattern: RegExp): Set<string>[] {
+  let facts = namedInClue.get(s);
+  if (!facts) {
+    facts = buildIdentifyClue(s)
+      .split('; ')
+      .map((fact) => new Set(fact.toLowerCase().match(pattern) ?? []));
+    namedInClue.set(s, facts);
+  }
+  return facts;
+}
+
+export function ligamentClueAlsoFits(correct: AnatomyStructure, other: AnatomyStructure, loaded: ReadonlyMap<string, AnatomyStructure>): boolean {
+  if (isLigament(correct) || isLigament(other) || isMuscle(correct)) return false;
+  const pattern = ligamentNamePattern(loaded);
+  if (!pattern) return false;
+  const facts = namedLigaments(correct, pattern);
+  const theirs = new Set(namedLigaments(other, pattern).flatMap((fact) => [...fact]));
+  return facts.every((fact) => fact.size > 0 && [...fact].some((name) => theirs.has(name)));
 }
