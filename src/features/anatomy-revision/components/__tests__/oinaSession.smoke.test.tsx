@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { OinaSession } from '../OinaSession/OinaSession';
+import { MobileOinaSession } from '../mobile/MobileOinaSession';
 import { FlashcardSession } from '../FlashcardSession/FlashcardSession';
 import { buildOinaQuestions } from '../../lib/questionGenerators/oina';
 import { buildFieldFlashcard } from '../../lib/questionGenerators/flashcards';
@@ -109,4 +110,38 @@ describe('FlashcardSession', () => {
     fireEvent.click(screen.getByText('Next'));
     expect(onNext).toHaveBeenCalled();
   });
+});
+
+describe('OinaSession (typed): Enter key', () => {
+  const q = question('typed') as OinaTypedQuestion;
+
+  for (const [name, Screen] of [
+    ['desktop', OinaSession],
+    ['phone', MobileOinaSession],
+  ] as const) {
+    it(`${name}: Enter moves to the next box, then checks the answer on the last`, () => {
+      const onAnswer = vi.fn();
+      render(<Screen question={q} onAnswer={onAnswer} onNext={vi.fn()} />);
+      const boxes = screen.getAllByRole('textbox');
+      boxes[0].focus();
+      fireEvent.change(boxes[0], { target: { value: 'ischial tuberosity' } });
+      fireEvent.keyDown(boxes[0], { key: 'Enter' });
+      expect(document.activeElement).toBe(boxes[1]);
+      expect(screen.queryByText('Correct')).not.toBeInTheDocument();
+
+      fireEvent.change(boxes[1], { target: { value: 'linea aspera' } });
+      fireEvent.keyDown(boxes[1], { key: 'Enter' });
+      expect(screen.getByText('Correct')).toBeInTheDocument();
+      expect(boxes[0]).toHaveAttribute('enterkeyhint', 'next');
+      expect(boxes[1]).toHaveAttribute('enterkeyhint', 'done');
+    });
+
+    it(`${name}: Enter with Shift or while held does nothing`, () => {
+      render(<Screen question={q} onAnswer={vi.fn()} onNext={vi.fn()} />);
+      const boxes = screen.getAllByRole('textbox');
+      fireEvent.keyDown(boxes[1], { key: 'Enter', shiftKey: true });
+      fireEvent.keyDown(boxes[1], { key: 'Enter', repeat: true });
+      expect(screen.queryByText('Not quite')).not.toBeInTheDocument();
+    });
+  }
 });
