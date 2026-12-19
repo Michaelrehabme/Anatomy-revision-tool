@@ -3,7 +3,8 @@ import { ALL_IMAGES, ALL_STRUCTURES } from '../../../data/seed';
 import { AREAS } from '../../../types/region';
 import { areasOf } from '../../../types/structure';
 import { createRng } from '../../rng';
-import { between, shouldRecord } from '../recordAnswer';
+import { between, gameSessionSummary, shouldRecord } from '../recordAnswer';
+import { computeStreakFromDayKeys, toDayKey } from '../../streak';
 import { buildPatellaPrompts, matchPatellaAnswer } from '../patella';
 import { buildClueRounds } from '../clues';
 import { buildGameQuestions, correctChoiceIndexes } from '../questions';
@@ -162,5 +163,14 @@ describe('guest game', () => {
   it('is the newest released game, or none before any release', () => {
     const out = GAME_ORDER.filter((id) => RELEASED.has(id));
     expect(guestGame()).toBe(out.length ? out[out.length - 1] : null);
+  });
+});
+
+describe('games and the streak (owner, 19 Dec 2026)', () => {
+  it('a finished game is filed as a session on the day it started', () => {
+    const now = new Date(2026, 11, 19, 14);
+    const s = gameSessionSummary('game-sprint-x', 'u', now.toISOString(), 8, 6, now);
+    expect(s.totalQuestions).toBe(8);
+    expect(computeStreakFromDayKeys(new Set([toDayKey(s.startedAt)]), now)).toBe(1);
   });
 });

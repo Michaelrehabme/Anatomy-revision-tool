@@ -1,6 +1,7 @@
 import type { AnatomyRepository } from '../../data/repository';
 import type { RevisionQuestion } from '../../types/question';
-import type { FactMastery, StructureMastery, UserAttempt } from '../../types/attempt';
+import type { FactMastery, RevisionSessionSummary, StructureMastery, UserAttempt } from '../../types/attempt';
+import { CATEGORIES } from '../../types/structure';
 import { updateMasteryAfterAttempt } from '../mastery';
 import { updateFactMasteryAfterAttempt } from '../factMastery';
 import { dueDateAfter } from '../dueDay';
@@ -97,4 +98,24 @@ export async function recordGameAnswer(
       );
     }
   }
+}
+
+/**
+ * A finished game, filed like a revision session so it counts as a day
+ * studied for the streak (owner, 19 Dec 2026). It carries no per-category
+ * breakdown: the answers themselves are recorded one by one above.
+ */
+export function gameSessionSummary(id: string, userId: string, startedAt: string, answered: number, correct: number, now: Date = new Date()): RevisionSessionSummary {
+  return {
+    id,
+    userId,
+    startedAt: startedAt || now.toISOString(),
+    finishedAt: now.toISOString(),
+    questionTypes: [],
+    totalQuestions: answered,
+    correctCount: correct,
+    breakdownByCategory: Object.fromEntries(CATEGORIES.map((c) => [c, { total: 0, correct: 0 }])) as RevisionSessionSummary['breakdownByCategory'],
+    breakdownByRegion: {},
+    missedStructureIds: [],
+  };
 }

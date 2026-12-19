@@ -6,7 +6,7 @@ import { useAdminEntry } from '../../hooks/useAdminEntry';
 import type { Area } from '../../types/region';
 import { GAME_ORDER, canPlay, guestGame, type GameId } from '../../lib/games/catalog';
 import { hasSeenHowTo, loadReviewsMode, loadSettings, markHowToSeen, saveSettings, type GameSettings } from '../../lib/games/rules';
-import { recordGameAnswer, type GameAnswer } from '../../lib/games/recordAnswer';
+import { gameSessionSummary, recordGameAnswer, type GameAnswer } from '../../lib/games/recordAnswer';
 import { AppShell } from '../shell/AppShell';
 import { NavSidebar, type NavSection } from '../shell/NavSidebar';
 import { MobileShell } from '../mobile/MobileShell';
@@ -60,6 +60,7 @@ function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, o
   const [result, setResult] = useState<GameResult | null>(null);
   const recorded = useRef(0);
   const sessionId = useRef('');
+  const startedAt = useRef('');
   const reviews = loadReviewsMode(userId);
 
   const change = (next: GameSettings) => {
@@ -76,6 +77,7 @@ function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, o
     if (showHowTo) markHowToSeen(userId, id);
     setShowHowTo(false);
     sessionId.current = `game-${id}-${Date.now().toString(36)}`;
+    startedAt.current = new Date().toISOString();
     recorded.current = 0;
     setRound((r) => r + 1);
     setResult(null);
@@ -96,10 +98,16 @@ function GameFlow({ id, content, entitledAreas, repository, userId, isDesktop, o
   );
 
   const onFinish = useCallback((r: GameResult) => {
+    // A finished game counts as a day studied, so it keeps the streak going (owner, 19 Dec 2026).
+    if (!guest && repository && userId && r.answered > 0) {
+      repository
+        .saveSessionSummary(gameSessionSummary(sessionId.current, userId, startedAt.current, r.answered, r.correct))
+        .catch((err) => console.error('Could not save the game for the streak:', err));
+    }
     setResult(r);
     setPhase('results');
     window.scrollTo?.(0, 0);
-  }, []);
+  }, [guest, repository, userId]);
 
   const toHub = () => navigate('/games');
   const toSetup = () => setPhase('setup');
